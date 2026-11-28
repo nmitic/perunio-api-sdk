@@ -1694,6 +1694,7 @@
     "/descargas-masivas/{id}/comprobantes": {
       "get": {
         "summary": "Resultado por comprobante",
+        "description": "El detalle por comprobante se guarda 7 días después de que el trabajo termina, como el ZIP.",
         "parameters": [
           {
             "schema": {
@@ -1781,6 +1782,16 @@
               }
             }
           },
+          "410": {
+            "description": "El trabajo venció: su detalle por comprobante se guarda 7 días después de que termina (`ARCHIVO_VENCIDO`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Límite de solicitudes de la clave (`DEMASIADAS_SOLICITUDES`). Ver `Retry-After`.",
             "content": {
@@ -1852,7 +1863,7 @@
             }
           },
           "404": {
-            "description": "No existe el trabajo (`NO_ENCONTRADO`), o terminó sin archivos (`SIN_ARCHIVOS`). Un trabajo vencido desaparece al pasar la limpieza horaria.",
+            "description": "No existe el trabajo (`NO_ENCONTRADO`), o terminó sin archivos (`SIN_ARCHIVOS`). Un trabajo vencido sigue consultable 90 días más, sin su archivo.",
             "content": {
               "application/json": {
                 "schema": {

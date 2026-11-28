@@ -643,7 +643,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Resultado por comprobante */
+        /**
+         * Resultado por comprobante
+         * @description El detalle por comprobante se guarda 7 días después de que el trabajo termina, como el ZIP.
+         */
         get: {
             parameters: {
                 query?: {
@@ -688,6 +691,15 @@ export interface paths {
                 };
                 /** @description No existe un trabajo con ese id para esta clave (`NO_ENCONTRADO`). */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description El trabajo venció: su detalle por comprobante se guarda 7 días después de que termina (`ARCHIVO_VENCIDO`). */
+                410: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -772,7 +784,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description No existe el trabajo (`NO_ENCONTRADO`), o terminó sin archivos (`SIN_ARCHIVOS`). Un trabajo vencido desaparece al pasar la limpieza horaria. */
+                /** @description No existe el trabajo (`NO_ENCONTRADO`), o terminó sin archivos (`SIN_ARCHIVOS`). Un trabajo vencido sigue consultable 90 días más, sin su archivo. */
                 404: {
                     headers: {
                         [name: string]: unknown;
