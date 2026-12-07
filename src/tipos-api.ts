@@ -55,6 +55,8 @@ export interface paths {
          * @description Los comprobantes de un periodo del Registro de Compras o de Ventas, consultados en SIRE en el momento. No consume descargas del plan. Cada comprobante trae los datos para pedir sus archivos con la descarga individual o masiva; `descargable` dice si SUNAT los entrega. El periodo llega completo, sin paginar; un periodo grande puede tardar varios segundos. Requiere las credenciales de API SIRE de la empresa. 60 consultas por hora por clave.
          *
          *     Cada comprobante trae `estadosDescarga`, el último intento de descarga de cada archivo. Para reintentar lo que falló, consulta con `estadoDescarga=fallido`, pasa el resultado como `comprobantes` a la descarga masiva y repite hasta que no quede nada o solo queden fallos que no cambian (como `COMPROBANTE_NO_ENCONTRADO`).
+         *
+         *     Si la empresa tiene Bóveda, `enBoveda` dice qué archivos de cada comprobante tiene guardados.
          */
         get: {
             parameters: {
@@ -161,11 +163,14 @@ export interface paths {
         /**
          * Descargar un archivo
          * @description Devuelve el XML, PDF o CDR de un comprobante tal como lo entrega SUNAT. Consume 1 descarga del plan, solo si la descarga tiene éxito. Para más de unos pocos archivos usa la descarga masiva.
+         *
+         *     Si la empresa tiene Bóveda y el archivo está guardado en ella, sale de la Bóveda, sin pedirlo a SUNAT; `fuente` cambia eso y `Perunio-Fuente` dice de dónde salió.
          */
         get: {
             parameters: {
                 query?: {
                     reintentos?: number | null;
+                    fuente?: "boveda" | "sunat";
                 };
                 header?: never;
                 path: {
@@ -185,6 +190,8 @@ export interface paths {
                     headers: {
                         /** @description Descargas que quedan en el periodo del plan. Ausente si el plan es ilimitado. */
                         "X-Perunio-Descargas-Restantes"?: number;
+                        /** @description De dónde salió el archivo: `boveda` o `sunat`. */
+                        "Perunio-Fuente"?: "boveda" | "sunat";
                         [name: string]: unknown;
                     };
                     content: {
@@ -219,8 +226,17 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description SUNAT no tiene el archivo (`COMPROBANTE_NO_ENCONTRADO`). Un comprobante emitido en SEE-SOL (serie E…) no tiene CDR. */
+                /** @description SUNAT no tiene el archivo (`COMPROBANTE_NO_ENCONTRADO`); un comprobante emitido en SEE-SOL (serie E…) no tiene CDR. Con `fuente=boveda`, la Bóveda no lo tiene (`NO_EN_BOVEDA`). */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Con `fuente=boveda`, la empresa no tiene Bóveda (`BOVEDA_NO_DISPONIBLE`). */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -349,6 +365,8 @@ export interface paths {
         /**
          * Crear una descarga masiva
          * @description Empieza un trabajo que descarga los archivos pedidos a un ZIP. Con `comprobantes`, descarga esos; sin `comprobantes`, lista el periodo completo en SIRE y descarga todo. Consulta el trabajo hasta que termine y luego pide `/archivo`. Cada archivo descargado consume 1 descarga del plan. Una empresa tiene como máximo un trabajo activo a la vez; 20 creaciones por hora por clave.
+         *
+         *     Si la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.
          */
         post: {
             parameters: {
@@ -410,7 +428,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description Ya hay un trabajo activo (`TRABAJO_ACTIVO_EXISTENTE`, `detalles.idTrabajo`) o la `Idempotency-Key` se usó con otro cuerpo (`CLAVE_IDEMPOTENCIA_REUSADA`). */
+                /** @description Ya hay un trabajo activo (`TRABAJO_ACTIVO_EXISTENTE`, `detalles.idTrabajo`), la `Idempotency-Key` se usó con otro cuerpo (`CLAVE_IDEMPOTENCIA_REUSADA`), o se pidió `fuente=boveda` y la empresa no tiene Bóveda (`BOVEDA_NO_DISPONIBLE`). */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -850,7 +868,7 @@ export interface components {
                  * @description Código estable; decide con él, nunca con `mensaje`.
                  * @enum {string}
                  */
-                codigo: "SOLICITUD_INVALIDA" | "NO_DESCARGABLE" | "CLAVE_INVALIDA" | "PLAN_SIN_ACCESO" | "CUENTA_DESACTIVADA" | "EMPRESA_SIN_CREDENCIALES" | "EMPRESA_NO_DISPONIBLE" | "CUOTA_AGOTADA" | "SUNAT_ACCESO_DENEGADO" | "NO_ENCONTRADO" | "COMPROBANTE_NO_ENCONTRADO" | "SIN_ARCHIVOS" | "TRABAJO_ACTIVO_EXISTENTE" | "TRABAJO_NO_TERMINADO" | "TRABAJO_YA_TERMINADO" | "CLAVE_IDEMPOTENCIA_REUSADA" | "ARCHIVO_VENCIDO" | "CUERPO_DEMASIADO_GRANDE" | "SIRE_SIN_CREDENCIALES" | "SUNAT_CREDENCIALES_RECHAZADAS" | "SUNAT_RECHAZO" | "SOL_DOBLE_FACTOR" | "DEMASIADAS_SOLICITUDES" | "ERROR_INTERNO" | "INTERRUMPIDO" | "SUNAT_NO_DISPONIBLE" | "ALMACENAMIENTO_NO_DISPONIBLE" | "CLAVES_NO_DISPONIBLES" | "CUENTA_SUSPENDIDA";
+                codigo: "SOLICITUD_INVALIDA" | "NO_DESCARGABLE" | "CLAVE_INVALIDA" | "PLAN_SIN_ACCESO" | "CUENTA_DESACTIVADA" | "EMPRESA_SIN_CREDENCIALES" | "EMPRESA_NO_DISPONIBLE" | "CUOTA_AGOTADA" | "SUNAT_ACCESO_DENEGADO" | "NO_ENCONTRADO" | "COMPROBANTE_NO_ENCONTRADO" | "SIN_ARCHIVOS" | "TRABAJO_ACTIVO_EXISTENTE" | "TRABAJO_NO_TERMINADO" | "TRABAJO_YA_TERMINADO" | "CLAVE_IDEMPOTENCIA_REUSADA" | "ARCHIVO_VENCIDO" | "CUERPO_DEMASIADO_GRANDE" | "SIRE_SIN_CREDENCIALES" | "SUNAT_CREDENCIALES_RECHAZADAS" | "SUNAT_RECHAZO" | "SOL_DOBLE_FACTOR" | "DEMASIADAS_SOLICITUDES" | "ERROR_INTERNO" | "INTERRUMPIDO" | "SUNAT_NO_DISPONIBLE" | "ALMACENAMIENTO_NO_DISPONIBLE" | "CLAVES_NO_DISPONIBLES" | "CUENTA_SUSPENDIDA" | "NO_EN_BOVEDA" | "BOVEDA_NO_DISPONIBLE";
                 /** @description Descripción para personas; puede cambiar. */
                 mensaje: string;
                 detalles?: unknown;
@@ -958,6 +976,14 @@ export interface components {
                     intentadoEn: string;
                 } | null;
             };
+            /**
+             * @description Los archivos de este comprobante guardados en la Bóveda de la empresa, que se descargan sin pedirlos a SUNAT. Vacío si no hay ninguno o la empresa no tiene Bóveda.
+             * @example [
+             *       "xml",
+             *       "pdf"
+             *     ]
+             */
+            enBoveda: ("xml" | "pdf" | "cdr")[];
         };
         ListaComprobantes: {
             /**
@@ -1104,6 +1130,12 @@ export interface components {
              * @default 3
              */
             reintentosMaximos: number;
+            /**
+             * @description De dónde salen los archivos. Si se omite, de la Bóveda de la empresa cuando los tiene, y de SUNAT si no. `sunat`: siempre de SUNAT. `boveda`: solo de la Bóveda (`NO_EN_BOVEDA` si un archivo no está; `BOVEDA_NO_DISPONIBLE` si la empresa no tiene Bóveda).
+             * @example sunat
+             * @enum {string}
+             */
+            fuente?: "boveda" | "sunat";
         };
         ListaDescargasMasivas: {
             datos: components["schemas"]["DescargaMasiva"][];

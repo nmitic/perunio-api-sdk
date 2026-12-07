@@ -29,6 +29,12 @@ export type EstadoComprobanteDeDescarga = ComprobanteDeDescarga['estado'];
 /** Los códigos de error que puede responder la API. */
 export type CodigoErrorApi = Esquemas['Error']['error']['codigo'];
 
+/**
+ * De dónde salen los archivos: `sunat`, siempre de SUNAT; `boveda`, solo de la Bóveda de
+ * la empresa. Sin indicarla, la API entrega lo que la Bóveda tiene y pide a SUNAT el resto.
+ */
+export type Fuente = NonNullable<Esquemas['CrearDescargaMasiva']['fuente']>;
+
 /** Un comprobante con algún archivo fallido, y cuáles vale la pena volver a pedir. */
 export type ComprobanteFallido = Comprobante & {
     /** Los archivos cuyo último intento falló (sin `COMPROBANTE_NO_ENCONTRADO`, salvo que se pida). */
@@ -49,6 +55,8 @@ export interface ArchivoDescargado {
     datos: ArrayBuffer;
     /** Descargas que quedan en el periodo del plan; `null` si el plan es ilimitado. */
     descargasRestantes: number | null;
+    /** De dónde salió el archivo: la Bóveda de la empresa o SUNAT. */
+    fuente: Fuente;
 }
 
 /** Lo que recibe `alProgresar` cada vez que el trabajo avanza. */

@@ -8,6 +8,7 @@ import {
     type DescargaMasiva,
     type DescargaMasivaCreada,
     type EstadoDescargaMasiva,
+    type Fuente,
     type OpcionesLlamada,
     type Registro,
     type TipoArchivo,
@@ -26,6 +27,11 @@ export interface OpcionesDescargaMasiva extends OpcionesLlamada {
     tiposArchivo?: TipoArchivo[];
     /** Reintentos por archivo ante fallas pasajeras de SUNAT, de 0 a 8 (la API usa 3 si no se envía). */
     reintentosMaximos?: number;
+    /**
+     * De dónde sacar los archivos. Sin indicarla, de la Bóveda de la empresa los que tiene
+     * guardados y de SUNAT el resto. Con `boveda`, los que no están fallan con `NO_EN_BOVEDA`.
+     */
+    fuente?: Fuente;
     /**
      * Repetir la llamada con la misma clave devuelve el mismo trabajo en vez de crear otro.
      * El SDK genera una por llamada, así que un reintento por un corte de red nunca duplica el trabajo.
@@ -46,6 +52,7 @@ export async function crearDescargaMasiva(
             ? { comprobantes: opciones.comprobantes.map(({ rucEmisor, codTipoCdp, serie, numero }) => ({ rucEmisor, codTipoCdp, serie, numero })) }
             : {}),
         ...(opciones.reintentosMaximos === undefined ? {} : { reintentosMaximos: opciones.reintentosMaximos }),
+        ...(opciones.fuente === undefined ? {} : { fuente: opciones.fuente }),
     };
     const { datos } = await transporte.json<DescargaMasivaCreada>({
         metodo: 'POST',

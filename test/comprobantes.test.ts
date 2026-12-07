@@ -10,7 +10,7 @@ function comprobante(numero: string, estadosDescarga: Partial<Comprobante['estad
         id: `car-${numero}`, rucEmisor: '20100070970', codTipoCdp: '01', serie: 'F001', numero, descargable: true,
         fechaEmision: null, fechaVencimiento: null, contraparte: { tipoDocumento: '6', numeroDocumento: '1', nombre: 'X' },
         moneda: 'PEN', tipoCambio: null, montos: { baseImponible: 1, igv: 0.18, total: 1.18 }, estado: '1', documentoModificado: null,
-        estadosDescarga: { xml: null, pdf: null, cdr: null, ...estadosDescarga },
+        estadosDescarga: { xml: null, pdf: null, cdr: null, ...estadosDescarga }, enBoveda: [],
     };
 }
 
@@ -102,6 +102,19 @@ describe('descargarArchivo', () => {
         expect(archivo).toMatchObject({ nombre: '20100070970-01-F001-123.xml', tipoContenido: 'application/xml', descargasRestantes: 9 });
         expect(new TextDecoder().decode(archivo.datos)).toBe('<Invoice/>');
         expect(api.llamadas[0]!.url.search).toBe('?reintentos=2');
+        // Sin la cabecera Perunio-Fuente (una API anterior a la Bóveda), vino de SUNAT.
+        expect(archivo.fuente).toBe('sunat');
+    });
+
+    it('pide la fuente y dice de dónde salió el archivo', async () => {
+        const api = apiFalsa().en('GET /comprobantes/rce/20100070970/01/F001/123/xml', new Response('<Guardado/>', {
+            headers: { 'Content-Type': 'application/xml', 'Perunio-Fuente': 'boveda' },
+        }));
+        const archivo = await api.cliente().descargarArchivo({
+            registro: 'rce', rucEmisor: '20100070970', codTipoCdp: '01', serie: 'F001', numero: '123', tipoArchivo: 'xml', fuente: 'boveda',
+        });
+        expect(archivo.fuente).toBe('boveda');
+        expect(api.llamadas[0]!.url.search).toBe('?fuente=boveda');
     });
 
     it('sin cabecera de restantes, el plan es ilimitado', async () => {

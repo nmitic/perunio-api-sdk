@@ -5,6 +5,7 @@ import type {
     ArchivoDescargado,
     Comprobante,
     ComprobanteFallido,
+    Fuente,
     OpcionesLlamada,
     Registro,
     TipoArchivo,
@@ -33,6 +34,11 @@ export interface OpcionesArchivo extends OpcionesLlamada {
     tipoArchivo: TipoArchivo;
     /** Reintentos ante una falla pasajera de SUNAT, de 0 a 3. */
     reintentos?: number;
+    /**
+     * De dónde sacar el archivo. Sin indicarla, de la Bóveda de la empresa si lo tiene, y
+     * de SUNAT si no. `boveda` falla con `NO_EN_BOVEDA` si no está guardado.
+     */
+    fuente?: Fuente;
 }
 
 const NO_ENCONTRADO = 'COMPROBANTE_NO_ENCONTRADO';
@@ -61,7 +67,7 @@ export async function descargarArchivo(transporte: Transporte, opciones: Opcione
     const partes = [opciones.registro, opciones.rucEmisor, opciones.codTipoCdp, opciones.serie, opciones.numero, opciones.tipoArchivo];
     const respuesta = await transporte.solicitar({
         ruta: `/comprobantes/${partes.map(encodeURIComponent).join('/')}`,
-        consulta: { reintentos: opciones.reintentos },
+        consulta: { reintentos: opciones.reintentos, fuente: opciones.fuente },
         senal: opciones.senal,
     });
     const restantes = respuesta.headers.get('x-perunio-descargas-restantes');
@@ -71,6 +77,8 @@ export async function descargarArchivo(transporte: Transporte, opciones: Opcione
         tipoContenido: respuesta.headers.get('content-type') ?? 'application/octet-stream',
         datos: await respuesta.arrayBuffer(),
         descargasRestantes: restantes === null ? null : Number(restantes),
+        // Una API anterior a la Bóveda no envía la cabecera: todo venía de SUNAT.
+        fuente: respuesta.headers.get('perunio-fuente') === 'boveda' ? 'boveda' : 'sunat',
     };
 }
 

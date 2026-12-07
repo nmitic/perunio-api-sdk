@@ -88,7 +88,7 @@ Leídos de SIRE en el momento. No consume descargas.
 
 ```ts
 const comprobantes = await perunio.obtenerComprobantes({ registro: 'rvie', periodo: '202610' });
-// fechaEmision, contraparte, montos, estadosDescarga…
+// fechaEmision, contraparte, montos, estadosDescarga, enBoveda…
 ```
 
 ## Un archivo
@@ -101,6 +101,17 @@ const archivo = await perunio.descargarArchivo({
 });
 await guardarArchivo(archivo); // con el nombre que dio SUNAT
 ```
+
+## Bóveda
+
+Si la empresa tiene Bóveda en Perunio, los archivos que guarda salen de ella, sin pedirlos a SUNAT, y el resto de SUNAT. `fuente` lo cambia, en `descargarArchivo` y en `descargaMasiva`:
+
+```ts
+await perunio.descargarArchivo({ ...comprobante, tipoArchivo: 'xml', fuente: 'sunat' }); // siempre de SUNAT
+await perunio.descargaMasiva({ registro: 'rce', periodo: '202610', fuente: 'boveda' }); // solo lo guardado
+```
+
+Con `fuente: 'boveda'`, un archivo que la Bóveda no tiene falla con `NO_EN_BOVEDA`, y una empresa sin Bóveda con `BOVEDA_NO_DISPONIBLE`. `archivo.fuente` dice de dónde salió, y `enBoveda` en cada comprobante del periodo, qué archivos tiene guardados.
 
 ## Errores
 

@@ -62,7 +62,9 @@
                   "SUNAT_NO_DISPONIBLE",
                   "ALMACENAMIENTO_NO_DISPONIBLE",
                   "CLAVES_NO_DISPONIBLES",
-                  "CUENTA_SUSPENDIDA"
+                  "CUENTA_SUSPENDIDA",
+                  "NO_EN_BOVEDA",
+                  "BOVEDA_NO_DISPONIBLE"
                 ],
                 "description": "Código estable; decide con él, nunca con `mensaje`."
               },
@@ -395,6 +397,24 @@
               "cdr"
             ],
             "description": "El resultado del último intento de descarga de cada archivo en Perunio, el mismo que muestra Registros en la app."
+          },
+          "enBoveda": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "xml",
+                "pdf",
+                "cdr"
+              ],
+              "description": "Archivo del comprobante.",
+              "example": "xml"
+            },
+            "description": "Los archivos de este comprobante guardados en la Bóveda de la empresa, que se descargan sin pedirlos a SUNAT. Vacío si no hay ninguno o la empresa no tiene Bóveda.",
+            "example": [
+              "xml",
+              "pdf"
+            ]
           }
         },
         "required": [
@@ -412,7 +432,8 @@
           "montos",
           "estado",
           "documentoModificado",
-          "estadosDescarga"
+          "estadosDescarga",
+          "enBoveda"
         ]
       },
       "ListaComprobantes": {
@@ -796,6 +817,16 @@
             "maximum": 8,
             "default": 3,
             "description": "Reintentos por archivo ante fallas pasajeras de SUNAT (0 a 8), con espera creciente desde 1 s. Las fallas definitivas (no existe, datos inválidos) no se reintentan."
+          },
+          "fuente": {
+            "type": "string",
+            "enum": [
+              "boveda",
+              "sunat"
+            ],
+            "description": "De dónde salen los archivos. Si se omite, de la Bóveda de la empresa cuando los tiene, y de SUNAT si no. `sunat`: siempre de SUNAT. `boveda`: solo de la Bóveda (`NO_EN_BOVEDA` si un archivo no está; `BOVEDA_NO_DISPONIBLE` si la empresa no tiene Bóveda).",
+            "x-when-omitted": "Perunio entrega lo que la Bóveda de la empresa tiene guardado y pide a SUNAT el resto.",
+            "example": "sunat"
           }
         },
         "required": [
@@ -930,7 +961,7 @@
     "/comprobantes": {
       "get": {
         "summary": "Listar los comprobantes de un periodo",
-        "description": "Los comprobantes de un periodo del Registro de Compras o de Ventas, consultados en SIRE en el momento. No consume descargas del plan. Cada comprobante trae los datos para pedir sus archivos con la descarga individual o masiva; `descargable` dice si SUNAT los entrega. El periodo llega completo, sin paginar; un periodo grande puede tardar varios segundos. Requiere las credenciales de API SIRE de la empresa. 60 consultas por hora por clave.\n\nCada comprobante trae `estadosDescarga`, el último intento de descarga de cada archivo. Para reintentar lo que falló, consulta con `estadoDescarga=fallido`, pasa el resultado como `comprobantes` a la descarga masiva y repite hasta que no quede nada o solo queden fallos que no cambian (como `COMPROBANTE_NO_ENCONTRADO`).",
+        "description": "Los comprobantes de un periodo del Registro de Compras o de Ventas, consultados en SIRE en el momento. No consume descargas del plan. Cada comprobante trae los datos para pedir sus archivos con la descarga individual o masiva; `descargable` dice si SUNAT los entrega. El periodo llega completo, sin paginar; un periodo grande puede tardar varios segundos. Requiere las credenciales de API SIRE de la empresa. 60 consultas por hora por clave.\n\nCada comprobante trae `estadosDescarga`, el último intento de descarga de cada archivo. Para reintentar lo que falló, consulta con `estadoDescarga=fallido`, pasa el resultado como `comprobantes` a la descarga masiva y repite hasta que no quede nada o solo queden fallos que no cambian (como `COMPROBANTE_NO_ENCONTRADO`).\n\nSi la empresa tiene Bóveda, `enBoveda` dice qué archivos de cada comprobante tiene guardados.",
         "parameters": [
           {
             "schema": {
@@ -1058,7 +1089,7 @@
     "/comprobantes/{registro}/{rucEmisor}/{codTipoCdp}/{serie}/{numero}/{tipoArchivo}": {
       "get": {
         "summary": "Descargar un archivo",
-        "description": "Devuelve el XML, PDF o CDR de un comprobante tal como lo entrega SUNAT. Consume 1 descarga del plan, solo si la descarga tiene éxito. Para más de unos pocos archivos usa la descarga masiva.",
+        "description": "Devuelve el XML, PDF o CDR de un comprobante tal como lo entrega SUNAT. Consume 1 descarga del plan, solo si la descarga tiene éxito. Para más de unos pocos archivos usa la descarga masiva.\n\nSi la empresa tiene Bóveda y el archivo está guardado en ella, sale de la Bóveda, sin pedirlo a SUNAT; `fuente` cambia eso y `Perunio-Fuente` dice de dónde salió.",
         "parameters": [
           {
             "schema": {
@@ -1171,6 +1202,21 @@
             "required": false,
             "name": "reintentos",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "boveda",
+                "sunat"
+              ],
+              "description": "De dónde salen los archivos. Si se omite, de la Bóveda de la empresa cuando los tiene, y de SUNAT si no. `sunat`: siempre de SUNAT. `boveda`: solo de la Bóveda (`NO_EN_BOVEDA` si un archivo no está; `BOVEDA_NO_DISPONIBLE` si la empresa no tiene Bóveda).",
+              "x-when-omitted": "Perunio entrega lo que la Bóveda de la empresa tiene guardado y pide a SUNAT el resto.",
+              "example": "sunat"
+            },
+            "required": false,
+            "name": "fuente",
+            "in": "query"
           }
         ],
         "responses": {
@@ -1181,6 +1227,16 @@
                 "description": "Descargas que quedan en el periodo del plan. Ausente si el plan es ilimitado.",
                 "schema": {
                   "type": "integer"
+                }
+              },
+              "Perunio-Fuente": {
+                "description": "De dónde salió el archivo: `boveda` o `sunat`.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "boveda",
+                    "sunat"
+                  ]
                 }
               }
             },
@@ -1230,7 +1286,17 @@
             }
           },
           "404": {
-            "description": "SUNAT no tiene el archivo (`COMPROBANTE_NO_ENCONTRADO`). Un comprobante emitido en SEE-SOL (serie E…) no tiene CDR.",
+            "description": "SUNAT no tiene el archivo (`COMPROBANTE_NO_ENCONTRADO`); un comprobante emitido en SEE-SOL (serie E…) no tiene CDR. Con `fuente=boveda`, la Bóveda no lo tiene (`NO_EN_BOVEDA`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Con `fuente=boveda`, la empresa no tiene Bóveda (`BOVEDA_NO_DISPONIBLE`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1285,7 +1351,7 @@
     "/descargas-masivas": {
       "post": {
         "summary": "Crear una descarga masiva",
-        "description": "Empieza un trabajo que descarga los archivos pedidos a un ZIP. Con `comprobantes`, descarga esos; sin `comprobantes`, lista el periodo completo en SIRE y descarga todo. Consulta el trabajo hasta que termine y luego pide `/archivo`. Cada archivo descargado consume 1 descarga del plan. Una empresa tiene como máximo un trabajo activo a la vez; 20 creaciones por hora por clave.",
+        "description": "Empieza un trabajo que descarga los archivos pedidos a un ZIP. Con `comprobantes`, descarga esos; sin `comprobantes`, lista el periodo completo en SIRE y descarga todo. Consulta el trabajo hasta que termine y luego pide `/archivo`. Cada archivo descargado consume 1 descarga del plan. Una empresa tiene como máximo un trabajo activo a la vez; 20 creaciones por hora por clave.\n\nSi la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.",
         "parameters": [
           {
             "schema": {
@@ -1360,7 +1426,7 @@
             }
           },
           "409": {
-            "description": "Ya hay un trabajo activo (`TRABAJO_ACTIVO_EXISTENTE`, `detalles.idTrabajo`) o la `Idempotency-Key` se usó con otro cuerpo (`CLAVE_IDEMPOTENCIA_REUSADA`).",
+            "description": "Ya hay un trabajo activo (`TRABAJO_ACTIVO_EXISTENTE`, `detalles.idTrabajo`), la `Idempotency-Key` se usó con otro cuerpo (`CLAVE_IDEMPOTENCIA_REUSADA`), o se pidió `fuente=boveda` y la empresa no tiene Bóveda (`BOVEDA_NO_DISPONIBLE`).",
             "content": {
               "application/json": {
                 "schema": {
