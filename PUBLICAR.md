@@ -30,6 +30,30 @@ Para quien mantiene el SDK. El paquete es `@perunio.dev/sdk` en npm.
 
 Publica una versión del SDK solo cuando la API que usa ya está en producción.
 
+### Comprobar que salió
+
+```bash
+npm view @perunio.dev/sdk versions dist-tags --json
+```
+
+Si la versión no aparece, mira la ejecución en GitHub → Actions → Publicar. Si falla en `npm publish` con todo lo demás en verde, casi siempre es que falta el paso 4 de «Una sola vez» (Trusted Publisher): configúralo y vuelve a correr el job; la etiqueta no cambia.
+
+## A mano (si CI no puede publicar)
+
+Desde `perunio-api-sdk/`, en el commit de la versión (el que hizo `npm version`, con `package.json` ya en esa versión y el árbol limpio):
+
+```bash
+npm login                      # abre el navegador; comprueba con `npm whoami`
+npm publish --access public    # prepublishOnly corre `npm run verificar`
+```
+
+Sube igual la etiqueta `vX.Y.Z` para que git sepa qué se publicó; si CI corre después sobre una versión ya publicada, falla sin daño (npm no deja publicar dos veces la misma versión). Una versión publicada a mano no lleva procedencia firmada.
+
+## Historial
+
+- `0.0.0-stage` y `0.1.0`: a mano (antes de existir CI).
+- `0.2.0`: el commit no llevaba etiqueta; la etiqueta `v0.2.0` se subió después y CI falló en `npm publish` porque faltaba el Trusted Publisher; se publicó a mano.
+
 ## Otros registros
 
 - **JSR** (jsr.io), para quien usa Deno: opcional; se agrega con un `jsr.json` y `npx jsr publish`.
