@@ -64,9 +64,14 @@
     "verificar": "npm run tipos && npm run revisar && npm run probar && npm run compilar",
     "sincronizar:openapi": "node scripts/sincronizar-openapi.mjs",
     "comprobar:openapi": "node scripts/sincronizar-openapi.mjs --comprobar",
+    "comprobar:produccion": "node scripts/comprobar-produccion.mjs",
     "test": "vitest run",
     "build": "tsup",
-    "prepublishOnly": "npm run verificar"
+    "prepublishOnly": "npm run verificar",
+    "release": "npm version patch -m \"%s\"",
+    "release:minor": "npm version minor -m \"%s\"",
+    "release:major": "npm version major -m \"%s\"",
+    "postversion": "git push --follow-tags"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

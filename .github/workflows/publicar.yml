@@ -1,14 +1,18 @@
 name: Publicar
 
-# Una etiqueta v* (npm version + git push --follow-tags) publica en npm con
-# Trusted Publishing: sin token guardado, con procedencia firmada. Ver PUBLICAR.md.
+# `npm run release` (o release:minor / release:major) sube la versión, crea el commit y la
+# etiqueta vX.Y.Z y hace push; la etiqueta dispara esto, igual que en perunio-desktop.
+# Deja la versión en espera en npm (staged publishing) con Trusted Publishing: sin token
+# guardado, con procedencia firmada. No sale hasta que un maintainer la aprueba en
+# npmjs.com con su 2FA. Ver PUBLICAR.md.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch: # vuelve a intentar la versión de package.json (y la etiqueta, si falta)
 
 permissions:
-  contents: read
-  id-token: write
+  contents: write   # subir la etiqueta en una ejecución manual
+  id-token: write   # Trusted Publishing
 
 jobs:
   publicar:
@@ -19,8 +23,36 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      # Trusted Publishing necesita npm 11.5 o superior.
+      - name: Versión
+        run: echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+      - name: La etiqueta coincide con package.json
+        if: github.event_name == 'push'
+        run: |
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con la versión de package.json (v$VERSION)."
+            exit 1
+          fi
+      # Una versión se publica solo cuando su API ya está en producción. Si falta algo,
+      # despliega el backend y vuelve a correr este job: la etiqueta no cambia.
+      - name: Su API ya está en producción
+        run: node scripts/comprobar-produccion.mjs
+      # Staged publishing necesita npm 11.15 o superior (y Node 22.14).
       - run: npm install -g npm@latest
       - run: npm ci
+      - run: npm run comprobar:openapi
       - run: npm run verificar
-      - run: npm publish --access public --provenance
+      # El Trusted Publisher solo permite `npm stage publish` (por seguridad: nada sale sin
+      # la aprobación con 2FA de un maintainer).
+      - name: Dejar en espera en npm
+        run: |
+          # Una versión previa (0.4.0-beta.1) no pasa a ser la que instala todo el mundo.
+          if [[ "$VERSION" == *-* ]]; then etiqueta=next; else etiqueta=latest; fi
+          npm stage publish --access public --provenance --tag "$etiqueta"
+          echo "::notice::$VERSION está en espera: apruébala en npmjs.com → @perunio.dev/sdk → Staged Packages → Approve."
+      - name: Etiquetar (ejecución manual)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if [ -z "$(git ls-remote --tags origin "refs/tags/v$VERSION")" ]; then
+            git tag "v$VERSION" "$GITHUB_SHA"
+            git push origin "v$VERSION"
+          fi

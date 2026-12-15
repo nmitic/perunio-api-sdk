@@ -15,20 +15,27 @@ Para quien mantiene el SDK. El paquete es `@perunio.dev/sdk` en npm.
    npm login
    npm publish --access public   # corre `npm run verificar` antes
    ```
-4. **Publicación de confianza (Trusted Publishing).** En npmjs.com → `@perunio.dev/sdk` → Settings → Trusted Publisher → GitHub Actions: repositorio `nmitic/perunio-api-sdk`, workflow `publicar.yml`. Desde ahí GitHub publica sin guardar ningún token, y cada versión lleva la procedencia (provenance) firmada.
+4. **Publicación de confianza (Trusted Publishing).** En npmjs.com → `@perunio.dev/sdk` → Settings → Trusted Publisher → GitHub Actions: repositorio `nmitic/perunio-api-sdk`, workflow `publicar.yml`, con «publish directly» **sin marcar**: GitHub solo puede dejar la versión en espera (staged publishing) y nada sale sin tu aprobación con 2FA. No guarda ningún token, y cada versión lleva la procedencia (provenance) firmada.
 
 ## Cada versión
 
-1. Si cambió la API: `npm run sincronizar:openapi` (copia la especificación desde `../perunio-backend`) y ajusta el código.
-2. Anota los cambios en `CHANGELOG.md`.
-3. Sube la versión y la etiqueta:
-   ```bash
-   npm version patch   # o minor / major
-   git push --follow-tags
-   ```
-   La etiqueta `v*` dispara `.github/workflows/publicar.yml`, que verifica y publica.
+Igual que perunio-desktop: un comando, sin etiquetar a mano.
 
-Publica una versión del SDK solo cuando la API que usa ya está en producción.
+1. Si cambió la API: `npm run sincronizar:openapi` (copia la especificación desde `../perunio-backend`) y ajusta el código.
+2. Anota los cambios en `CHANGELOG.md` y haz commit (`npm version` pide el árbol limpio).
+3. Publica:
+   ```bash
+   npm run release         # 0.3.0 → 0.3.1
+   npm run release:minor   # 0.3.0 → 0.4.0
+   npm run release:major   # 0.3.0 → 1.0.0
+   ```
+   Sube la versión en `package.json`, crea el commit y la etiqueta `vX.Y.Z` y hace push (`postversion`). La etiqueta dispara `.github/workflows/publicar.yml`, que comprueba que la etiqueta coincide con `package.json`, que la API de producción ya tiene todo lo que usa esta versión (`npm run comprobar:produccion`), verifica y la deja en espera en npm (`npm stage publish`). Una versión previa como `0.4.0-beta.1` sale con la etiqueta `next` de npm, no `latest`.
+
+4. **Apruébala.** Cuando el job termina en verde, la versión está en espera: npmjs.com → `@perunio.dev/sdk` → Staged Packages → Approve, con tu 2FA (o `npm stage approve <id>`). Solo entonces sale.
+
+Publica cuando la API que usa la versión ya esté en producción. Si no lo está, el job falla en «Su API ya está en producción» con la lista de lo que falta y no publica nada: despliega el backend y vuelve a correr el job (GitHub → Actions → Publicar → Re-run). La etiqueta no cambia.
+
+Para una versión que ya está en `package.json` sin etiqueta: GitHub → Actions → Publicar → Run workflow publica la versión de `package.json` y sube su etiqueta.
 
 ### Comprobar que salió
 
@@ -36,23 +43,25 @@ Publica una versión del SDK solo cuando la API que usa ya está en producción.
 npm view @perunio.dev/sdk versions dist-tags --json
 ```
 
-Si la versión no aparece, mira la ejecución en GitHub → Actions → Publicar. Si falla en `npm publish` con todo lo demás en verde, casi siempre es que falta el paso 4 de «Una sola vez» (Trusted Publisher): configúralo y vuelve a correr el job; la etiqueta no cambia.
+Si la versión no aparece, mira primero si está en espera sin aprobar (Staged Packages), y si no, GitHub → Actions → Publicar. Si falla en `npm publish` con todo lo demás en verde, casi siempre es que falta el paso 4 de «Una sola vez» (Trusted Publisher): configúralo y vuelve a correr el job; la etiqueta no cambia.
 
-## A mano (si CI no puede publicar)
+## A mano (solo si CI no puede publicar)
 
-Desde `perunio-api-sdk/`, en el commit de la versión (el que hizo `npm version`, con `package.json` ya en esa versión y el árbol limpio):
+Desde `perunio-api-sdk/`, en el commit de la versión, con el árbol limpio:
 
 ```bash
+npm run comprobar:produccion   # su API debe estar ya en producción
 npm login                      # abre el navegador; comprueba con `npm whoami`
 npm publish --access public    # prepublishOnly corre `npm run verificar`
 ```
 
-Sube igual la etiqueta `vX.Y.Z` para que git sepa qué se publicó; si CI corre después sobre una versión ya publicada, falla sin daño (npm no deja publicar dos veces la misma versión). Una versión publicada a mano no lleva procedencia firmada.
+Esa versión no lleva procedencia firmada. Si no tiene etiqueta, súbela (`git tag vX.Y.Z && git push origin vX.Y.Z`): CI fallará en `npm publish` sin daño, porque npm no deja publicar dos veces la misma versión.
 
 ## Historial
 
 - `0.0.0-stage` y `0.1.0`: a mano (antes de existir CI).
 - `0.2.0`: el commit no llevaba etiqueta; la etiqueta `v0.2.0` se subió después y CI falló en `npm publish` porque faltaba el Trusted Publisher; se publicó a mano.
+- Desde `0.3.0`: `npm run release`, como perunio-desktop; CI comprueba que la API ya está en producción antes de publicar.
 
 ## Otros registros
 
