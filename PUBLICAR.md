@@ -43,6 +43,12 @@ Para una versión que ya está en `package.json` sin etiqueta: GitHub → Action
 npm view @perunio.dev/sdk versions dist-tags --json
 ```
 
+`npm view` puede tardar unos minutos en mostrar una versión recién aprobada (caché de npm). Para verla al momento:
+
+```bash
+curl -s "https://registry.npmjs.org/@perunio.dev%2fsdk?t=$(date +%s)" | grep -o '"dist-tags":{[^}]*}'
+```
+
 Si la versión no aparece, mira primero si está en espera sin aprobar (Staged Packages), y si no, GitHub → Actions → Publicar. Si falla en `npm publish` con todo lo demás en verde, casi siempre es que falta el paso 4 de «Una sola vez» (Trusted Publisher): configúralo y vuelve a correr el job; la etiqueta no cambia.
 
 ## A mano (solo si CI no puede publicar)
@@ -61,7 +67,8 @@ Esa versión no lleva procedencia firmada. Si no tiene etiqueta, súbela (`git t
 
 - `0.0.0-stage` y `0.1.0`: a mano (antes de existir CI).
 - `0.2.0`: el commit no llevaba etiqueta; la etiqueta `v0.2.0` se subió después y CI falló en `npm publish` porque faltaba el Trusted Publisher; se publicó a mano.
-- Desde `0.3.0`: `npm run release`, como perunio-desktop; CI comprueba que la API ya está en producción antes de publicar.
+- `0.3.0`: la primera por CI con procedencia firmada. Ya estaba en `package.json` sin etiqueta, así que se lanzó con Run workflow; quedó en espera y se aprobó en npmjs.com.
+- Desde ahí: `npm run release`, como perunio-desktop.
 
 ## Otros registros
 
