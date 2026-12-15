@@ -27,6 +27,13 @@ describe('obtenerComprobantesFallidos', () => {
         expect(fallidos.map((c) => [c.numero, c.tiposFallidos])).toEqual([['1', ['pdf']]]);
     });
 
+    it('pide el listado solo si se indica', async () => {
+        const api = apiFalsa().en('GET /comprobantes', lista()).en('GET /comprobantes', lista());
+        await api.cliente().obtenerComprobantes({ registro: 'rce', periodo: '202610' });
+        await api.cliente().obtenerComprobantes({ registro: 'rce', periodo: '202610', listado: 'presentado' });
+        expect(api.llamadas.map((l) => l.url.searchParams.get('listado'))).toEqual([null, 'presentado']);
+    });
+
     it('incluye lo que SUNAT no tiene si se pide', async () => {
         const api = apiFalsa().en('GET /comprobantes', lista(comprobante('2', { xml: estado('fallido', 'COMPROBANTE_NO_ENCONTRADO') })));
         const fallidos = await api.cliente().obtenerComprobantesFallidos({ registro: 'rce', periodo: '202610', incluirNoEncontrados: true });
@@ -77,6 +84,20 @@ describe('reintentarFallidos', () => {
         expect(resumen.archivosDescargados).toBe(3);
         expect(terminados).toEqual([1, 1, 1]);
         expect(resumen.siguenFallando).toEqual([]);
+    });
+
+    it('lista del registro presentado si se pide, y crea los trabajos sin listado', async () => {
+        const api = apiFalsa()
+            .en('GET /comprobantes', lista(comprobante('1', { pdf: estado('fallido', 'SUNAT_NO_DISPONIBLE') })))
+            .en('GET /comprobantes', lista())
+            .en('POST /descargas-masivas', json({ ...trabajo({ modo: 'comprobantes', listado: null }), comprobantesOmitidos: [] }, 202))
+            .en(`GET /descargas-masivas/${ID}`, json(trabajo({ estado: 'completado', archivosDescargados: 1 })));
+        await api.cliente().reintentarFallidos({ registro: 'rce', periodo: '202610', listado: 'presentado', rondas: 1, esperaEntreRondasMs: 0 });
+
+        const listados = api.llamadas.filter((l) => l.metodo === 'GET' && l.url.pathname.endsWith('/comprobantes'));
+        expect(listados.map((l) => l.url.searchParams.get('listado'))).toEqual(['presentado', 'presentado']);
+        const [creacion] = api.llamadas.filter((l) => l.metodo === 'POST');
+        expect(creacion!.cuerpo).not.toHaveProperty('listado');
     });
 
     it('no crea nada si no hay fallidos', async () => {

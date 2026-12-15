@@ -57,6 +57,8 @@ export interface paths {
          *     Cada comprobante trae `estadosDescarga`, el último intento de descarga de cada archivo. Para reintentar lo que falló, consulta con `estadoDescarga=fallido`, pasa el resultado como `comprobantes` a la descarga masiva y repite hasta que no quede nada o solo queden fallos que no cambian (como `COMPROBANTE_NO_ENCONTRADO`).
          *
          *     Si la empresa tiene Bóveda, `enBoveda` dice qué archivos de cada comprobante tiene guardados.
+         *
+         *     Por defecto se lista la propuesta de SUNAT. Con `listado=presentado`, el registro que la empresa presentó en SIRE (lo anotado), que difiere de la propuesta cuando la empresa la reemplazó o la ajustó; tarda más, porque SUNAT lo entrega como un archivo que se genera a pedido.
          */
         get: {
             parameters: {
@@ -64,6 +66,7 @@ export interface paths {
                     registro: "rce" | "rvie";
                     periodo: string;
                     estadoDescarga?: "fallido";
+                    listado?: "propuesta" | "presentado";
                 };
                 header?: never;
                 path?: never;
@@ -107,7 +110,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description La empresa no tiene credenciales SIRE (`SIRE_SIN_CREDENCIALES`), o SUNAT las rechazó (`SUNAT_CREDENCIALES_RECHAZADAS`) o rechazó la solicitud (`SUNAT_RECHAZO`). */
+                /** @description La empresa no tiene credenciales SIRE (`SIRE_SIN_CREDENCIALES`), SUNAT las rechazó (`SUNAT_CREDENCIALES_RECHAZADAS`) o rechazó la solicitud (`SUNAT_RECHAZO`), o se pidió `listado=presentado` y SUNAT aún no tiene presentado el periodo (`REGISTRO_NO_PRESENTADO`). */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -367,6 +370,8 @@ export interface paths {
          * @description Empieza un trabajo que descarga los archivos pedidos a un ZIP. Con `comprobantes`, descarga esos; sin `comprobantes`, lista el periodo completo en SIRE y descarga todo. Consulta el trabajo hasta que termine y luego pide `/archivo`. Cada archivo descargado consume 1 descarga del plan. Una empresa tiene como máximo un trabajo activo a la vez; 20 creaciones por hora por clave.
          *
          *     Si la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.
+         *
+         *     Sin `comprobantes`, `listado` elige la lista de SIRE: la propuesta (por defecto) o el registro presentado (`presentado`). Si SUNAT aún no tiene presentado el periodo, el trabajo termina `fallido` con `REGISTRO_NO_PRESENTADO` y no consume descargas.
          */
         post: {
             parameters: {
@@ -401,7 +406,7 @@ export interface paths {
                         "application/json": components["schemas"]["DescargaMasivaCreada"];
                     };
                 };
-                /** @description Cuerpo inválido (`SOLICITUD_INVALIDA`) o ningún comprobante descargable (`NO_DESCARGABLE`). */
+                /** @description Cuerpo inválido (`SOLICITUD_INVALIDA`, también `listado` junto con `comprobantes`) o ningún comprobante descargable (`NO_DESCARGABLE`). */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -868,7 +873,7 @@ export interface components {
                  * @description Código estable; decide con él, nunca con `mensaje`.
                  * @enum {string}
                  */
-                codigo: "SOLICITUD_INVALIDA" | "NO_DESCARGABLE" | "CLAVE_INVALIDA" | "PLAN_SIN_ACCESO" | "CUENTA_DESACTIVADA" | "EMPRESA_SIN_CREDENCIALES" | "EMPRESA_NO_DISPONIBLE" | "CUOTA_AGOTADA" | "SUNAT_ACCESO_DENEGADO" | "NO_ENCONTRADO" | "COMPROBANTE_NO_ENCONTRADO" | "SIN_ARCHIVOS" | "TRABAJO_ACTIVO_EXISTENTE" | "TRABAJO_NO_TERMINADO" | "TRABAJO_YA_TERMINADO" | "CLAVE_IDEMPOTENCIA_REUSADA" | "ARCHIVO_VENCIDO" | "CUERPO_DEMASIADO_GRANDE" | "SIRE_SIN_CREDENCIALES" | "SUNAT_CREDENCIALES_RECHAZADAS" | "SUNAT_RECHAZO" | "SOL_DOBLE_FACTOR" | "DEMASIADAS_SOLICITUDES" | "ERROR_INTERNO" | "INTERRUMPIDO" | "SUNAT_NO_DISPONIBLE" | "ALMACENAMIENTO_NO_DISPONIBLE" | "CLAVES_NO_DISPONIBLES" | "CUENTA_SUSPENDIDA" | "NO_EN_BOVEDA" | "BOVEDA_NO_DISPONIBLE";
+                codigo: "SOLICITUD_INVALIDA" | "NO_DESCARGABLE" | "CLAVE_INVALIDA" | "PLAN_SIN_ACCESO" | "CUENTA_DESACTIVADA" | "EMPRESA_SIN_CREDENCIALES" | "EMPRESA_NO_DISPONIBLE" | "CUOTA_AGOTADA" | "SUNAT_ACCESO_DENEGADO" | "NO_ENCONTRADO" | "COMPROBANTE_NO_ENCONTRADO" | "SIN_ARCHIVOS" | "TRABAJO_ACTIVO_EXISTENTE" | "TRABAJO_NO_TERMINADO" | "TRABAJO_YA_TERMINADO" | "CLAVE_IDEMPOTENCIA_REUSADA" | "ARCHIVO_VENCIDO" | "CUERPO_DEMASIADO_GRANDE" | "SIRE_SIN_CREDENCIALES" | "SUNAT_CREDENCIALES_RECHAZADAS" | "SUNAT_RECHAZO" | "SOL_DOBLE_FACTOR" | "DEMASIADAS_SOLICITUDES" | "ERROR_INTERNO" | "INTERRUMPIDO" | "SUNAT_NO_DISPONIBLE" | "ALMACENAMIENTO_NO_DISPONIBLE" | "CLAVES_NO_DISPONIBLES" | "CUENTA_SUSPENDIDA" | "NO_EN_BOVEDA" | "BOVEDA_NO_DISPONIBLE" | "REGISTRO_NO_PRESENTADO";
                 /** @description Descripción para personas; puede cambiar. */
                 mensaje: string;
                 detalles?: unknown;
@@ -997,6 +1002,12 @@ export interface components {
              * @example 202609
              */
             periodo: string;
+            /**
+             * @description La lista de SIRE de la que salió `datos`.
+             * @example presentado
+             * @enum {string}
+             */
+            listado: "propuesta" | "presentado";
             /** @description Cantidad de comprobantes en `datos`. */
             total: number;
             datos: components["schemas"]["Comprobante"][];
@@ -1045,6 +1056,12 @@ export interface components {
              * @example 202609
              */
             periodo: string;
+            /**
+             * @description Con `modo: periodo`, la lista de SIRE que se descargó. `null` con `modo: comprobantes`.
+             * @example presentado
+             * @enum {string|null}
+             */
+            listado: "propuesta" | "presentado" | null;
             tiposArchivo: ("xml" | "pdf" | "cdr")[];
             reintentosMaximos: number;
             /** @description Comprobantes del trabajo. 0 mientras se lista el periodo. */
@@ -1136,6 +1153,12 @@ export interface components {
              * @enum {string}
              */
             fuente?: "boveda" | "sunat";
+            /**
+             * @description De qué lista de SIRE sale el periodo. `propuesta`: la propuesta de SUNAT. `presentado`: el registro que la empresa generó y presentó en SIRE (lo anotado, sin ajustes posteriores), que difiere de la propuesta cuando la empresa la reemplazó o la ajustó. Solo para el periodo completo (sin `comprobantes`): con `comprobantes` se rechaza. Si el periodo no está presentado, el trabajo termina `fallido` con `REGISTRO_NO_PRESENTADO`.
+             * @example presentado
+             * @enum {string}
+             */
+            listado?: "propuesta" | "presentado";
         };
         ListaDescargasMasivas: {
             datos: components["schemas"]["DescargaMasiva"][];

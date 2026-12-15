@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.3.0
+
+- `listado` en `obtenerComprobantes`, `obtenerComprobantesFallidos`, `reintentarFallidos` y `descargaMasiva` (sin `comprobantes`): `propuesta` (por defecto) o `presentado`, el registro que la empresa presentó en SIRE.
+- `DescargaMasiva.listado`: la lista de SIRE de un trabajo del periodo (`null` con `comprobantes`).
+- Tipo `Listado` y código `REGISTRO_NO_PRESENTADO`.
+
 ## 0.2.0
 
 - `fuente` en `descargarArchivo` y `descargaMasiva`: `boveda` (solo la Bóveda de la empresa) o `sunat` (siempre SUNAT). Sin ella, la API entrega lo que la Bóveda tiene y pide a SUNAT el resto.

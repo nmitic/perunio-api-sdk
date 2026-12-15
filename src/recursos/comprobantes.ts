@@ -6,6 +6,7 @@ import type {
     Comprobante,
     ComprobanteFallido,
     Fuente,
+    Listado,
     OpcionesLlamada,
     Registro,
     TipoArchivo,
@@ -15,6 +16,11 @@ export interface OpcionesPeriodo extends OpcionesLlamada {
     registro: Registro;
     /** AAAAMM, por ejemplo `"202610"`. */
     periodo: string;
+    /**
+     * La propuesta de SUNAT (por defecto) o el registro presentado. `presentado` tarda más:
+     * SUNAT lo entrega como un archivo que se genera a pedido.
+     */
+    listado?: Listado;
 }
 
 export interface OpcionesFallidos extends OpcionesPeriodo {
@@ -46,7 +52,12 @@ const NO_ENCONTRADO = 'COMPROBANTE_NO_ENCONTRADO';
 export async function obtenerComprobantes(transporte: Transporte, opciones: OpcionesPeriodo, soloFallidos = false): Promise<Comprobante[]> {
     const { datos } = await transporte.json<{ datos: Comprobante[] }>({
         ruta: '/comprobantes',
-        consulta: { registro: opciones.registro, periodo: opciones.periodo, estadoDescarga: soloFallidos ? 'fallido' : undefined },
+        consulta: {
+            registro: opciones.registro,
+            periodo: opciones.periodo,
+            listado: opciones.listado,
+            estadoDescarga: soloFallidos ? 'fallido' : undefined,
+        },
         senal: opciones.senal,
     });
     return datos.datos;

@@ -91,6 +91,17 @@ const comprobantes = await perunio.obtenerComprobantes({ registro: 'rvie', perio
 // fechaEmision, contraparte, montos, estadosDescarga, enBoveda…
 ```
 
+## Propuesta o registro presentado
+
+Un periodo se lista, por defecto, de la propuesta de SUNAT. Si la empresa reemplazó o ajustó la propuesta en SIRE, lo que anotó es otra lista: pídela con `listado: 'presentado'`, en `obtenerComprobantes`, `descargaMasiva` (sin `comprobantes`) y `reintentarFallidos`:
+
+```ts
+const anotados = await perunio.obtenerComprobantes({ registro: 'rce', periodo: '202610', listado: 'presentado' });
+const trabajo = await perunio.descargaMasiva({ registro: 'rce', periodo: '202610', listado: 'presentado' });
+```
+
+Tarda más que la propuesta: SUNAT lo entrega como un archivo que genera a pedido. Un periodo que SUNAT aún no tiene presentado falla con `REGISTRO_NO_PRESENTADO` (la descarga masiva termina `fallido` y no consume nada). Con `comprobantes`, la descarga masiva ya sabe qué bajar, y la API rechaza `listado`.
+
 ## Un archivo
 
 ```ts

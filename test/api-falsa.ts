@@ -76,6 +76,7 @@ export function trabajo(cambios: Partial<DescargaMasiva> = {}): DescargaMasiva {
         modo: 'periodo',
         registro: 'rce',
         periodo: '202610',
+        listado: 'propuesta',
         tiposArchivo: ['xml', 'pdf', 'cdr'],
         reintentosMaximos: 3,
         totalComprobantes: 0,

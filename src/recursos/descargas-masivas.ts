@@ -9,6 +9,7 @@ import {
     type DescargaMasivaCreada,
     type EstadoDescargaMasiva,
     type Fuente,
+    type Listado,
     type OpcionesLlamada,
     type Registro,
     type TipoArchivo,
@@ -33,6 +34,12 @@ export interface OpcionesDescargaMasiva extends OpcionesLlamada {
      */
     fuente?: Fuente;
     /**
+     * Sin `comprobantes`, de qué lista de SIRE sale el periodo: la propuesta (por defecto) o
+     * el registro presentado. Con `comprobantes` la API lo rechaza. Si el periodo no está
+     * presentado, el trabajo termina `fallido` con `REGISTRO_NO_PRESENTADO` y no consume descargas.
+     */
+    listado?: Listado;
+    /**
      * Repetir la llamada con la misma clave devuelve el mismo trabajo en vez de crear otro.
      * El SDK genera una por llamada, así que un reintento por un corte de red nunca duplica el trabajo.
      */
@@ -53,6 +60,7 @@ export async function crearDescargaMasiva(
             : {}),
         ...(opciones.reintentosMaximos === undefined ? {} : { reintentosMaximos: opciones.reintentosMaximos }),
         ...(opciones.fuente === undefined ? {} : { fuente: opciones.fuente }),
+        ...(opciones.listado === undefined ? {} : { listado: opciones.listado }),
     };
     const { datos } = await transporte.json<DescargaMasivaCreada>({
         metodo: 'POST',

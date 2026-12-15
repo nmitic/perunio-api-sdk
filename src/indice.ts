@@ -17,6 +17,7 @@ export type {
     EstadoComprobanteDeDescarga,
     EstadoDescargaMasiva,
     Fuente,
+    Listado,
     OpcionesLlamada,
     Progreso,
     Registro,

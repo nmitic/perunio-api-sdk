@@ -35,6 +35,14 @@ export type CodigoErrorApi = Esquemas['Error']['error']['codigo'];
  */
 export type Fuente = NonNullable<Esquemas['CrearDescargaMasiva']['fuente']>;
 
+/**
+ * De qué lista de SIRE sale el periodo: `propuesta`, la propuesta de SUNAT (por defecto);
+ * `presentado`, el registro que la empresa generó y presentó en SIRE (lo anotado), que
+ * difiere de la propuesta cuando la empresa la reemplazó o la ajustó. Un periodo que SUNAT
+ * aún no tiene presentado falla con `REGISTRO_NO_PRESENTADO`.
+ */
+export type Listado = NonNullable<Esquemas['CrearDescargaMasiva']['listado']>;
+
 /** Un comprobante con algún archivo fallido, y cuáles vale la pena volver a pedir. */
 export type ComprobanteFallido = Comprobante & {
     /** Los archivos cuyo último intento falló (sin `COMPROBANTE_NO_ENCONTRADO`, salvo que se pida). */

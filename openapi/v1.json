@@ -64,7 +64,8 @@
                   "CLAVES_NO_DISPONIBLES",
                   "CUENTA_SUSPENDIDA",
                   "NO_EN_BOVEDA",
-                  "BOVEDA_NO_DISPONIBLE"
+                  "BOVEDA_NO_DISPONIBLE",
+                  "REGISTRO_NO_PRESENTADO"
                 ],
                 "description": "Código estable; decide con él, nunca con `mensaje`."
               },
@@ -454,6 +455,15 @@
             "description": "Periodo SIRE, AAAAMM.",
             "example": "202609"
           },
+          "listado": {
+            "type": "string",
+            "enum": [
+              "propuesta",
+              "presentado"
+            ],
+            "description": "La lista de SIRE de la que salió `datos`.",
+            "example": "presentado"
+          },
           "total": {
             "type": "integer",
             "description": "Cantidad de comprobantes en `datos`."
@@ -468,6 +478,7 @@
         "required": [
           "registro",
           "periodo",
+          "listado",
           "total",
           "datos"
         ]
@@ -595,6 +606,18 @@
             "description": "Periodo SIRE, AAAAMM.",
             "example": "202609"
           },
+          "listado": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "propuesta",
+              "presentado"
+            ],
+            "description": "Con `modo: periodo`, la lista de SIRE que se descargó. `null` con `modo: comprobantes`.",
+            "example": "presentado"
+          },
           "tiposArchivo": {
             "type": "array",
             "items": {
@@ -706,6 +729,7 @@
           "modo",
           "registro",
           "periodo",
+          "listado",
           "tiposArchivo",
           "reintentosMaximos",
           "totalComprobantes",
@@ -827,6 +851,16 @@
             "description": "De dónde salen los archivos. Si se omite, de la Bóveda de la empresa cuando los tiene, y de SUNAT si no. `sunat`: siempre de SUNAT. `boveda`: solo de la Bóveda (`NO_EN_BOVEDA` si un archivo no está; `BOVEDA_NO_DISPONIBLE` si la empresa no tiene Bóveda).",
             "x-when-omitted": "Perunio entrega lo que la Bóveda de la empresa tiene guardado y pide a SUNAT el resto.",
             "example": "sunat"
+          },
+          "listado": {
+            "type": "string",
+            "enum": [
+              "propuesta",
+              "presentado"
+            ],
+            "description": "De qué lista de SIRE sale el periodo. `propuesta`: la propuesta de SUNAT. `presentado`: el registro que la empresa generó y presentó en SIRE (lo anotado, sin ajustes posteriores), que difiere de la propuesta cuando la empresa la reemplazó o la ajustó. Solo para el periodo completo (sin `comprobantes`): con `comprobantes` se rechaza. Si el periodo no está presentado, el trabajo termina `fallido` con `REGISTRO_NO_PRESENTADO`.",
+            "example": "presentado",
+            "x-when-omitted": "Perunio lista la propuesta de SUNAT."
           }
         },
         "required": [
@@ -961,7 +995,7 @@
     "/comprobantes": {
       "get": {
         "summary": "Listar los comprobantes de un periodo",
-        "description": "Los comprobantes de un periodo del Registro de Compras o de Ventas, consultados en SIRE en el momento. No consume descargas del plan. Cada comprobante trae los datos para pedir sus archivos con la descarga individual o masiva; `descargable` dice si SUNAT los entrega. El periodo llega completo, sin paginar; un periodo grande puede tardar varios segundos. Requiere las credenciales de API SIRE de la empresa. 60 consultas por hora por clave.\n\nCada comprobante trae `estadosDescarga`, el último intento de descarga de cada archivo. Para reintentar lo que falló, consulta con `estadoDescarga=fallido`, pasa el resultado como `comprobantes` a la descarga masiva y repite hasta que no quede nada o solo queden fallos que no cambian (como `COMPROBANTE_NO_ENCONTRADO`).\n\nSi la empresa tiene Bóveda, `enBoveda` dice qué archivos de cada comprobante tiene guardados.",
+        "description": "Los comprobantes de un periodo del Registro de Compras o de Ventas, consultados en SIRE en el momento. No consume descargas del plan. Cada comprobante trae los datos para pedir sus archivos con la descarga individual o masiva; `descargable` dice si SUNAT los entrega. El periodo llega completo, sin paginar; un periodo grande puede tardar varios segundos. Requiere las credenciales de API SIRE de la empresa. 60 consultas por hora por clave.\n\nCada comprobante trae `estadosDescarga`, el último intento de descarga de cada archivo. Para reintentar lo que falló, consulta con `estadoDescarga=fallido`, pasa el resultado como `comprobantes` a la descarga masiva y repite hasta que no quede nada o solo queden fallos que no cambian (como `COMPROBANTE_NO_ENCONTRADO`).\n\nSi la empresa tiene Bóveda, `enBoveda` dice qué archivos de cada comprobante tiene guardados.\n\nPor defecto se lista la propuesta de SUNAT. Con `listado=presentado`, el registro que la empresa presentó en SIRE (lo anotado), que difiere de la propuesta cuando la empresa la reemplazó o la ajustó; tarda más, porque SUNAT lo entrega como un archivo que se genera a pedido.",
         "parameters": [
           {
             "schema": {
@@ -999,6 +1033,21 @@
             },
             "required": false,
             "name": "estadoDescarga",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "propuesta",
+                "presentado"
+              ],
+              "description": "De qué lista de SIRE sale el periodo. `propuesta`: la propuesta de SUNAT. `presentado`: el registro que la empresa generó y presentó en SIRE (lo anotado, sin ajustes posteriores), que difiere de la propuesta cuando la empresa la reemplazó o la ajustó. Un periodo que SUNAT aún no tiene presentado responde `REGISTRO_NO_PRESENTADO`.",
+              "example": "presentado",
+              "x-when-omitted": "Perunio lista la propuesta de SUNAT."
+            },
+            "required": false,
+            "name": "listado",
             "in": "query"
           }
         ],
@@ -1044,7 +1093,7 @@
             }
           },
           "422": {
-            "description": "La empresa no tiene credenciales SIRE (`SIRE_SIN_CREDENCIALES`), o SUNAT las rechazó (`SUNAT_CREDENCIALES_RECHAZADAS`) o rechazó la solicitud (`SUNAT_RECHAZO`).",
+            "description": "La empresa no tiene credenciales SIRE (`SIRE_SIN_CREDENCIALES`), SUNAT las rechazó (`SUNAT_CREDENCIALES_RECHAZADAS`) o rechazó la solicitud (`SUNAT_RECHAZO`), o se pidió `listado=presentado` y SUNAT aún no tiene presentado el periodo (`REGISTRO_NO_PRESENTADO`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1351,7 +1400,7 @@
     "/descargas-masivas": {
       "post": {
         "summary": "Crear una descarga masiva",
-        "description": "Empieza un trabajo que descarga los archivos pedidos a un ZIP. Con `comprobantes`, descarga esos; sin `comprobantes`, lista el periodo completo en SIRE y descarga todo. Consulta el trabajo hasta que termine y luego pide `/archivo`. Cada archivo descargado consume 1 descarga del plan. Una empresa tiene como máximo un trabajo activo a la vez; 20 creaciones por hora por clave.\n\nSi la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.",
+        "description": "Empieza un trabajo que descarga los archivos pedidos a un ZIP. Con `comprobantes`, descarga esos; sin `comprobantes`, lista el periodo completo en SIRE y descarga todo. Consulta el trabajo hasta que termine y luego pide `/archivo`. Cada archivo descargado consume 1 descarga del plan. Una empresa tiene como máximo un trabajo activo a la vez; 20 creaciones por hora por clave.\n\nSi la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.\n\nSin `comprobantes`, `listado` elige la lista de SIRE: la propuesta (por defecto) o el registro presentado (`presentado`). Si SUNAT aún no tiene presentado el periodo, el trabajo termina `fallido` con `REGISTRO_NO_PRESENTADO` y no consume descargas.",
         "parameters": [
           {
             "schema": {
@@ -1396,7 +1445,7 @@
             }
           },
           "400": {
-            "description": "Cuerpo inválido (`SOLICITUD_INVALIDA`) o ningún comprobante descargable (`NO_DESCARGABLE`).",
+            "description": "Cuerpo inválido (`SOLICITUD_INVALIDA`, también `listado` junto con `comprobantes`) o ningún comprobante descargable (`NO_DESCARGABLE`).",
             "content": {
               "application/json": {
                 "schema": {

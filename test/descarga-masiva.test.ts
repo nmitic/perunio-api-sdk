@@ -39,6 +39,13 @@ describe('descargaMasiva', () => {
         expect(api.llamadas[0]!.cuerpo).toEqual({ registro: 'rce', periodo: '202610', tiposArchivo: ['xml'], fuente: 'sunat' });
     });
 
+    it('envía el listado solo si se indica', async () => {
+        const api = apiFalsa().en('POST /descargas-masivas', json({ ...trabajo({ listado: 'presentado' }), comprobantesOmitidos: [] }, 202));
+        const descarga = await api.cliente().descargaMasiva({ registro: 'rce', periodo: '202610', tiposArchivo: ['xml'], listado: 'presentado' });
+        expect(api.llamadas[0]!.cuerpo).toEqual({ registro: 'rce', periodo: '202610', tiposArchivo: ['xml'], listado: 'presentado' });
+        expect(descarga.estado?.listado).toBe('presentado');
+    });
+
     it('repite el POST tras un corte con la misma Idempotency-Key, sin duplicar el trabajo', async () => {
         const api = apiFalsa()
             .en('POST /descargas-masivas', errorApi(503, 'ALMACENAMIENTO_NO_DISPONIBLE', undefined, { 'Retry-After': '0' }))

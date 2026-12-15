@@ -7,12 +7,17 @@ import { obtenerComprobantesFallidos } from './recursos/comprobantes';
 import { crearDescargaMasiva } from './recursos/descargas-masivas';
 import type { OpcionesTrabajo, TrabajoDescargaMasiva } from './trabajo';
 import { esperar, type Transporte } from './transporte';
-import type { ComprobanteFallido, DescargaMasiva, OpcionesLlamada, Progreso, Registro, TipoArchivo } from './tipos';
+import type { ComprobanteFallido, DescargaMasiva, Listado, OpcionesLlamada, Progreso, Registro, TipoArchivo } from './tipos';
 
 export interface OpcionesReintento extends OpcionesLlamada {
     registro: Registro;
     /** AAAAMM, por ejemplo `"202610"`. */
     periodo: string;
+    /**
+     * De qué lista de SIRE salen los comprobantes a revisar: la propuesta (por defecto) o el
+     * registro presentado. Usa la misma que en la descarga que se reintenta.
+     */
+    listado?: Listado;
     /** Cuántas vueltas como máximo. Cada vuelta vuelve a listar lo que sigue fallando. Por defecto 3. */
     rondas?: number;
     /** Espera entre vueltas, para que una falla pasajera de SUNAT se resuelva. Por defecto 60 s. */
@@ -48,9 +53,11 @@ export async function reintentarFallidos(
     const rondas = opciones.rondas ?? 3;
     const espera = opciones.esperaEntreRondasMs ?? 60_000;
     const periodo = { registro: opciones.registro, periodo: opciones.periodo, senal: opciones.senal };
+    // `listado` elige de dónde se lista; los trabajos llevan `comprobantes`, y con ellos la API lo rechaza.
+    const listar = { ...periodo, ...(opciones.listado === undefined ? {} : { listado: opciones.listado }) };
     const trabajos: TrabajoDescargaMasiva[] = [];
     let archivosDescargados = 0;
-    let fallidos = await obtenerComprobantesFallidos(transporte, periodo);
+    let fallidos = await obtenerComprobantesFallidos(transporte, listar);
 
     for (let ronda = 1; ronda <= rondas && fallidos.length > 0; ronda++) {
         // `tiposArchivo` vale para todo el trabajo: un trabajo por combinación de archivos
@@ -74,7 +81,7 @@ export async function reintentarFallidos(
             }
         }
         await esperar(ronda < rondas ? espera : ASIENTO_MS, opciones.senal);
-        fallidos = await obtenerComprobantesFallidos(transporte, periodo);
+        fallidos = await obtenerComprobantesFallidos(transporte, listar);
     }
 
     return { trabajos, archivosDescargados, siguenFallando: fallidos };
