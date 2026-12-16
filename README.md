@@ -100,7 +100,7 @@ const anotados = await perunio.obtenerComprobantes({ registro: 'rce', periodo: '
 const trabajo = await perunio.descargaMasiva({ registro: 'rce', periodo: '202610', listado: 'presentado' });
 ```
 
-Tarda más que la propuesta: SUNAT lo entrega como un archivo que genera a pedido. Un periodo que SUNAT aún no tiene presentado falla con `REGISTRO_NO_PRESENTADO` (la descarga masiva termina `fallido` y no consume nada). Con `comprobantes`, la descarga masiva ya sabe qué bajar, y la API rechaza `listado`.
+Tarda más que la propuesta: SUNAT lo entrega como un archivo que genera a pedido. Un periodo que SUNAT aún no tiene presentado se lista vacío (la descarga masiva termina `completado` sin nada que descargar). Con `comprobantes`, la descarga masiva ya sabe qué bajar, y la API rechaza `listado`.
 
 ## Un archivo
 

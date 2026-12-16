@@ -36,7 +36,7 @@ export interface OpcionesDescargaMasiva extends OpcionesLlamada {
     /**
      * Sin `comprobantes`, de qué lista de SIRE sale el periodo: la propuesta (por defecto) o
      * el registro presentado. Con `comprobantes` la API lo rechaza. Si el periodo no está
-     * presentado, el trabajo termina `fallido` con `REGISTRO_NO_PRESENTADO` y no consume descargas.
+     * presentado, la lista está vacía: el trabajo termina `completado` sin nada que descargar.
      */
     listado?: Listado;
     /**

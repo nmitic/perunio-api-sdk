@@ -74,7 +74,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Los comprobantes del periodo. Un periodo sin propuesta en SIRE devuelve `datos` vacío. */
+                /** @description Los comprobantes del periodo. Un periodo sin propuesta en SIRE, o sin registro presentado con `listado=presentado`, devuelve `datos` vacío. */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -110,7 +110,7 @@ export interface paths {
                         "application/json": components["schemas"]["Error"];
                     };
                 };
-                /** @description La empresa no tiene credenciales SIRE (`SIRE_SIN_CREDENCIALES`), SUNAT las rechazó (`SUNAT_CREDENCIALES_RECHAZADAS`) o rechazó la solicitud (`SUNAT_RECHAZO`), o se pidió `listado=presentado` y SUNAT aún no tiene presentado el periodo (`REGISTRO_NO_PRESENTADO`). */
+                /** @description La empresa no tiene credenciales SIRE (`SIRE_SIN_CREDENCIALES`), SUNAT las rechazó (`SUNAT_CREDENCIALES_RECHAZADAS`) o rechazó la solicitud (`SUNAT_RECHAZO`). */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -371,7 +371,7 @@ export interface paths {
          *
          *     Si la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.
          *
-         *     Sin `comprobantes`, `listado` elige la lista de SIRE: la propuesta (por defecto) o el registro presentado (`presentado`). Si SUNAT aún no tiene presentado el periodo, el trabajo termina `fallido` con `REGISTRO_NO_PRESENTADO` y no consume descargas.
+         *     Sin `comprobantes`, `listado` elige la lista de SIRE: la propuesta (por defecto) o el registro presentado (`presentado`). Si SUNAT aún no tiene presentado el periodo, la lista está vacía: el trabajo termina `completado` sin nada que descargar y no consume descargas.
          */
         post: {
             parameters: {
@@ -1154,7 +1154,7 @@ export interface components {
              */
             fuente?: "boveda" | "sunat";
             /**
-             * @description De qué lista de SIRE sale el periodo. `propuesta`: la propuesta de SUNAT. `presentado`: el registro que la empresa generó y presentó en SIRE (lo anotado, sin ajustes posteriores), que difiere de la propuesta cuando la empresa la reemplazó o la ajustó. Solo para el periodo completo (sin `comprobantes`): con `comprobantes` se rechaza. Si el periodo no está presentado, el trabajo termina `fallido` con `REGISTRO_NO_PRESENTADO`.
+             * @description De qué lista de SIRE sale el periodo. `propuesta`: la propuesta de SUNAT. `presentado`: el registro que la empresa generó y presentó en SIRE (lo anotado, sin ajustes posteriores), que difiere de la propuesta cuando la empresa la reemplazó o la ajustó. Solo para el periodo completo (sin `comprobantes`): con `comprobantes` se rechaza. Si el periodo no está presentado, la lista está vacía y el trabajo termina `completado` sin nada que descargar.
              * @example presentado
              * @enum {string}
              */

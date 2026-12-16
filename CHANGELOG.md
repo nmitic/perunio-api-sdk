@@ -1,5 +1,9 @@
 # Cambios
 
+## Sin publicar
+
+- Con `listado: "presentado"`, un periodo que SUNAT aún no tiene presentado ya no falla con `REGISTRO_NO_PRESENTADO`: se lista vacío y la descarga masiva termina `completado` sin nada que descargar. El código sigue en el tipo, pero la API ya no lo envía. Solo cambian la documentación y los tipos generados.
+
 ## 0.3.0
 
 - `listado` en `obtenerComprobantes`, `obtenerComprobantesFallidos`, `reintentarFallidos` y `descargaMasiva` (sin `comprobantes`): `propuesta` (por defecto) o `presentado`, el registro que la empresa presentó en SIRE.
