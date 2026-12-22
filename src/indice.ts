@@ -4,6 +4,7 @@ export { TrabajoDescargaMasiva } from './trabajo';
 export type { OpcionesArchivo, OpcionesFallidos, OpcionesPeriodo } from './recursos/comprobantes';
 export type { FiltroDescargasMasivas, OpcionesDescargaMasiva } from './recursos/descargas-masivas';
 export type { OpcionesReintento, ResumenReintento } from './reintentar';
+export { MAXIMO_COMPROBANTES_POR_TRABAJO, type OpcionesLotes, type ResumenLotes } from './lotes';
 export type {
     ArchivoDescargado,
     CodigoErrorApi,

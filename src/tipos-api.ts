@@ -372,6 +372,8 @@ export interface paths {
          *     Si la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.
          *
          *     Sin `comprobantes`, `listado` elige la lista de SIRE: la propuesta (por defecto) o el registro presentado (`presentado`). Si SUNAT aún no tiene presentado el periodo, la lista está vacía: el trabajo termina `completado` sin nada que descargar y no consume descargas.
+         *
+         *     Un trabajo descarga como máximo 10 000 comprobantes, también sin `comprobantes`: si el periodo tiene más, el trabajo termina `fallido` con `DEMASIADOS_COMPROBANTES` (`detalles.total`, `detalles.maximo`) sin descargar ni consumir nada. Lista el periodo con `GET /v1/comprobantes` y envía `comprobantes` en varios trabajos, uno tras otro; `descargarEnLotes` de @perunio.dev/sdk lo hace por ti.
          */
         post: {
             parameters: {
@@ -873,7 +875,7 @@ export interface components {
                  * @description Código estable; decide con él, nunca con `mensaje`.
                  * @enum {string}
                  */
-                codigo: "SOLICITUD_INVALIDA" | "NO_DESCARGABLE" | "CLAVE_INVALIDA" | "PLAN_SIN_ACCESO" | "CUENTA_DESACTIVADA" | "EMPRESA_SIN_CREDENCIALES" | "EMPRESA_NO_DISPONIBLE" | "CUOTA_AGOTADA" | "SUNAT_ACCESO_DENEGADO" | "NO_ENCONTRADO" | "COMPROBANTE_NO_ENCONTRADO" | "SIN_ARCHIVOS" | "TRABAJO_ACTIVO_EXISTENTE" | "TRABAJO_NO_TERMINADO" | "TRABAJO_YA_TERMINADO" | "CLAVE_IDEMPOTENCIA_REUSADA" | "ARCHIVO_VENCIDO" | "CUERPO_DEMASIADO_GRANDE" | "SIRE_SIN_CREDENCIALES" | "SUNAT_CREDENCIALES_RECHAZADAS" | "SUNAT_RECHAZO" | "SOL_DOBLE_FACTOR" | "DEMASIADAS_SOLICITUDES" | "ERROR_INTERNO" | "INTERRUMPIDO" | "SUNAT_NO_DISPONIBLE" | "ALMACENAMIENTO_NO_DISPONIBLE" | "CLAVES_NO_DISPONIBLES" | "CUENTA_SUSPENDIDA" | "NO_EN_BOVEDA" | "BOVEDA_NO_DISPONIBLE" | "REGISTRO_NO_PRESENTADO";
+                codigo: "SOLICITUD_INVALIDA" | "NO_DESCARGABLE" | "CLAVE_INVALIDA" | "PLAN_SIN_ACCESO" | "CUENTA_DESACTIVADA" | "EMPRESA_SIN_CREDENCIALES" | "EMPRESA_NO_DISPONIBLE" | "CUOTA_AGOTADA" | "SUNAT_ACCESO_DENEGADO" | "NO_ENCONTRADO" | "COMPROBANTE_NO_ENCONTRADO" | "SIN_ARCHIVOS" | "TRABAJO_ACTIVO_EXISTENTE" | "TRABAJO_NO_TERMINADO" | "TRABAJO_YA_TERMINADO" | "CLAVE_IDEMPOTENCIA_REUSADA" | "ARCHIVO_VENCIDO" | "CUERPO_DEMASIADO_GRANDE" | "SIRE_SIN_CREDENCIALES" | "SUNAT_CREDENCIALES_RECHAZADAS" | "SUNAT_RECHAZO" | "SOL_DOBLE_FACTOR" | "DEMASIADAS_SOLICITUDES" | "ERROR_INTERNO" | "INTERRUMPIDO" | "SUNAT_NO_DISPONIBLE" | "ALMACENAMIENTO_NO_DISPONIBLE" | "CLAVES_NO_DISPONIBLES" | "CUENTA_SUSPENDIDA" | "NO_EN_BOVEDA" | "BOVEDA_NO_DISPONIBLE" | "REGISTRO_NO_PRESENTADO" | "DEMASIADOS_COMPROBANTES";
                 /** @description Descripción para personas; puede cambiar. */
                 mensaje: string;
                 detalles?: unknown;
@@ -1064,7 +1066,7 @@ export interface components {
             listado: "propuesta" | "presentado" | null;
             tiposArchivo: ("xml" | "pdf" | "cdr")[];
             reintentosMaximos: number;
-            /** @description Comprobantes del trabajo. 0 mientras se lista el periodo. */
+            /** @description Comprobantes del trabajo. 0 mientras se lista el periodo. Si falló con `DEMASIADOS_COMPROBANTES`, los del periodo. */
             totalComprobantes: number;
             comprobantesProcesados: number;
             /** @description Archivos descargados (cada uno consumió 1 descarga del plan). */
@@ -1082,6 +1084,10 @@ export interface components {
             error: {
                 codigo: string;
                 mensaje: string;
+                /** @description Datos del fallo, según `codigo`. Con `DEMASIADOS_COMPROBANTES`: `total` (comprobantes descargables del periodo) y `maximo` (los que toma un trabajo). */
+                detalles?: {
+                    [key: string]: unknown;
+                };
             } | null;
             /** Format: date-time */
             creadoEn: string;
@@ -1119,7 +1125,7 @@ export interface components {
              */
             tiposArchivo: ("xml" | "pdf" | "cdr")[];
             /**
-             * @description Los comprobantes a descargar (1 a 10000). Si se omite, se descarga el periodo completo según SIRE.
+             * @description Los comprobantes a descargar (1 a 10000). Si se omite, se descarga el periodo completo según SIRE, si tiene hasta 10000 comprobantes descargables; con más, el trabajo termina `fallido` con `DEMASIADOS_COMPROBANTES` sin descargar ni consumir nada, y se envían `comprobantes` en varios trabajos (`descargarEnLotes` del SDK lo hace por ti).
              * @example [
              *       {
              *         "rucEmisor": "20100070970",

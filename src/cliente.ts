@@ -18,6 +18,7 @@ import {
     type FiltroDescargasMasivas,
     type OpcionesDescargaMasiva,
 } from './recursos/descargas-masivas';
+import { descargarEnLotes, type OpcionesLotes, type ResumenLotes } from './lotes';
 import { reintentarFallidos, type OpcionesReintento, type ResumenReintento } from './reintentar';
 import { TrabajoDescargaMasiva, type OpcionesTrabajo } from './trabajo';
 import { Transporte } from './transporte';
@@ -79,6 +80,15 @@ export class ClientePerunio {
      */
     descargaMasiva(opciones: OpcionesDescargaMasiva): Promise<TrabajoDescargaMasiva> {
         return crearDescargaMasiva(this.transporte, this.opcionesTrabajo, opciones);
+    }
+
+    /**
+     * Una descarga de cualquier tamaño, en descargas masivas de hasta 10 000 comprobantes, una
+     * tras otra. Sin `comprobantes`, lista el periodo y lo descarga entero. Con `claveEjecucion`,
+     * volver a llamarla continúa donde quedó.
+     */
+    descargarEnLotes(opciones: OpcionesLotes): Promise<ResumenLotes> {
+        return descargarEnLotes(this.transporte, this.opcionesTrabajo, opciones);
     }
 
     /** Retoma una descarga masiva existente por su id (por ejemplo, después de reiniciar tu proceso). */

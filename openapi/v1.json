@@ -65,7 +65,8 @@
                   "CUENTA_SUSPENDIDA",
                   "NO_EN_BOVEDA",
                   "BOVEDA_NO_DISPONIBLE",
-                  "REGISTRO_NO_PRESENTADO"
+                  "REGISTRO_NO_PRESENTADO",
+                  "DEMASIADOS_COMPROBANTES"
                 ],
                 "description": "Código estable; decide con él, nunca con `mensaje`."
               },
@@ -636,7 +637,7 @@
           },
           "totalComprobantes": {
             "type": "integer",
-            "description": "Comprobantes del trabajo. 0 mientras se lista el periodo."
+            "description": "Comprobantes del trabajo. 0 mientras se lista el periodo. Si falló con `DEMASIADOS_COMPROBANTES`, los del periodo."
           },
           "comprobantesProcesados": {
             "type": "integer"
@@ -677,6 +678,11 @@
               },
               "mensaje": {
                 "type": "string"
+              },
+              "detalles": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "Datos del fallo, según `codigo`. Con `DEMASIADOS_COMPROBANTES`: `total` (comprobantes descargables del periodo) y `maximo` (los que toma un trabajo)."
               }
             },
             "required": [
@@ -812,7 +818,7 @@
             },
             "minItems": 1,
             "maxItems": 10000,
-            "description": "Los comprobantes a descargar (1 a 10000). Si se omite, se descarga el periodo completo según SIRE.",
+            "description": "Los comprobantes a descargar (1 a 10000). Si se omite, se descarga el periodo completo según SIRE, si tiene hasta 10000 comprobantes descargables; con más, el trabajo termina `fallido` con `DEMASIADOS_COMPROBANTES` sin descargar ni consumir nada, y se envían `comprobantes` en varios trabajos (`descargarEnLotes` del SDK lo hace por ti).",
             "x-when-omitted": "Perunio lista el periodo completo en SIRE y descarga todos sus comprobantes descargables.",
             "example": [
               {
@@ -1400,7 +1406,7 @@
     "/descargas-masivas": {
       "post": {
         "summary": "Crear una descarga masiva",
-        "description": "Empieza un trabajo que descarga los archivos pedidos a un ZIP. Con `comprobantes`, descarga esos; sin `comprobantes`, lista el periodo completo en SIRE y descarga todo. Consulta el trabajo hasta que termine y luego pide `/archivo`. Cada archivo descargado consume 1 descarga del plan. Una empresa tiene como máximo un trabajo activo a la vez; 20 creaciones por hora por clave.\n\nSi la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.\n\nSin `comprobantes`, `listado` elige la lista de SIRE: la propuesta (por defecto) o el registro presentado (`presentado`). Si SUNAT aún no tiene presentado el periodo, la lista está vacía: el trabajo termina `completado` sin nada que descargar y no consume descargas.",
+        "description": "Empieza un trabajo que descarga los archivos pedidos a un ZIP. Con `comprobantes`, descarga esos; sin `comprobantes`, lista el periodo completo en SIRE y descarga todo. Consulta el trabajo hasta que termine y luego pide `/archivo`. Cada archivo descargado consume 1 descarga del plan. Una empresa tiene como máximo un trabajo activo a la vez; 20 creaciones por hora por clave.\n\nSi la empresa tiene Bóveda, los archivos que guarda salen de ella y el resto de SUNAT; `fuente` cambia eso. Con `fuente=boveda`, un archivo que no está en la Bóveda falla con `NO_EN_BOVEDA`.\n\nSin `comprobantes`, `listado` elige la lista de SIRE: la propuesta (por defecto) o el registro presentado (`presentado`). Si SUNAT aún no tiene presentado el periodo, la lista está vacía: el trabajo termina `completado` sin nada que descargar y no consume descargas.\n\nUn trabajo descarga como máximo 10 000 comprobantes, también sin `comprobantes`: si el periodo tiene más, el trabajo termina `fallido` con `DEMASIADOS_COMPROBANTES` (`detalles.total`, `detalles.maximo`) sin descargar ni consumir nada. Lista el periodo con `GET /v1/comprobantes` y envía `comprobantes` en varios trabajos, uno tras otro; `descargarEnLotes` de @perunio.dev/sdk lo hace por ti.",
         "parameters": [
           {
             "schema": {

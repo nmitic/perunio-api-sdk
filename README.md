@@ -47,6 +47,28 @@ const trabajo = await perunio.descargaMasiva({
 
 Cada archivo descargado consume 1 descarga del plan. Un trabajo que falla o se cancela no consume nada.
 
+Un trabajo toma como máximo 10 000 comprobantes (`MAXIMO_COMPROBANTES_POR_TRABAJO`). Un periodo con más falla con `DEMASIADOS_COMPROBANTES`, sin consumir nada: descárgalo con `descargarEnLotes`.
+
+## Más de 10 000 comprobantes
+
+`descargarEnLotes` lista el periodo (gratis) y lo descarga en lotes de hasta 10 000, una descarga masiva tras otra, cada una con su ZIP:
+
+```ts
+import { guardarZip } from '@perunio.dev/sdk/node';
+
+const { trabajos, archivosDescargados } = await perunio.descargarEnLotes({
+  registro: 'rce',
+  periodo: '202610',
+  claveEjecucion: 'rce-202610',
+  alTerminarTrabajo: (trabajo, _final, lote) =>
+    guardarZip(trabajo, `202610-rce-lote-${String(lote).padStart(2, '0')}.zip`),
+});
+```
+
+Con `claveEjecucion`, si tu proceso se corta, vuelve a llamarla con la misma clave: continúa donde quedó, sin crear de nuevo los lotes ya creados ni volver a descargar (ni cobrar) los terminados. `alTerminarTrabajo` se llama también para ellos, para que guardes el ZIP que te falte. Un lote que había fallado se vuelve a crear.
+
+También acepta `comprobantes` (cuantos sean), `tiposArchivo`, `listado`, `fuente`, `reintentosMaximos`, `tamanoLote` y `alProgresar(progreso, trabajo, lote)`. Si un lote falla mientras se espera, la descarga se detiene con su error; los lotes anteriores ya están descargados. Una empresa tiene un trabajo activo a la vez y la API acepta 20 creaciones por hora por clave: 100 000 comprobantes son 10 lotes.
+
 ## Reintentar los que fallaron
 
 Si SUNAT no entregó algún archivo, el trabajo termina igual con todo lo demás. Para volver a pedir solo lo que falló, como en Registros de la app:

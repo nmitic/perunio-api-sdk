@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- `descargarEnLotes`: una descarga de cualquier tamaño, en descargas masivas de hasta 10 000 comprobantes, una tras otra. Sin `comprobantes`, lista el periodo (gratis) y lo descarga entero. Con `claveEjecucion`, volver a llamarla continúa donde quedó, sin descargar ni cobrar nada dos veces.
+- `MAXIMO_COMPROBANTES_POR_TRABAJO` (10 000) y los tipos `OpcionesLotes` y `ResumenLotes`.
+- Código `DEMASIADOS_COMPROBANTES`: la API ya no descarga de una vez un periodo de más de 10 000 comprobantes; el trabajo falla sin consumir nada. `ErrorPerunio.detalles` trae `{ total, maximo }`, también en el error de `terminado()`.
 - Con `listado: "presentado"`, un periodo que SUNAT aún no tiene presentado ya no falla con `REGISTRO_NO_PRESENTADO`: se lista vacío y la descarga masiva termina `completado` sin nada que descargar. El código sigue en el tipo, pero la API ya no lo envía. Solo cambian la documentación y los tipos generados.
 
 ## 0.3.0

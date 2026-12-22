@@ -21,7 +21,9 @@ export interface OpcionesDescargaMasiva extends OpcionesLlamada {
     periodo: string;
     /**
      * Los comprobantes a descargar (hasta 10 000). Sin ellos se descarga el periodo
-     * completo según SIRE. Acepta las filas de `obtenerComprobantes` tal cual.
+     * completo según SIRE, si tiene hasta 10 000; con más, el trabajo falla con
+     * `DEMASIADOS_COMPROBANTES` sin consumir nada: usa `descargarEnLotes`. Acepta las filas
+     * de `obtenerComprobantes` tal cual.
      */
     comprobantes?: ComprobanteADescargar[];
     /** Por defecto XML, PDF y CDR. Cada archivo descargado consume 1 descarga del plan. */

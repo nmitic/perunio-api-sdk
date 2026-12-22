@@ -80,7 +80,8 @@ export class TrabajoDescargaMasiva {
                 throw new ErrorPerunio(
                     (final.error?.codigo ?? 'ERROR_INTERNO') as ErrorPerunio['codigo'],
                     final.error?.mensaje ?? 'La descarga masiva falló.',
-                    { trabajo: final },
+                    // Con DEMASIADOS_COMPROBANTES, `{ total, maximo }`: el periodo va con `descargarEnLotes`.
+                    { trabajo: final, detalles: final.error?.detalles },
                 );
             }
             if (final.estado === 'cancelado') {
