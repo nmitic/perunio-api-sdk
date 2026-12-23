@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.4.0
 
 - `descargarEnLotes`: una descarga de cualquier tamaño, en descargas masivas de hasta 10 000 comprobantes, una tras otra. Sin `comprobantes`, lista el periodo (gratis) y lo descarga entero. Con `claveEjecucion`, volver a llamarla continúa donde quedó, sin descargar ni cobrar nada dos veces.
 - `MAXIMO_COMPROBANTES_POR_TRABAJO` (10 000) y los tipos `OpcionesLotes` y `ResumenLotes`.
