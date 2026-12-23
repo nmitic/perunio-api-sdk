@@ -14,24 +14,26 @@ import { obtenerComprobantes } from './recursos/comprobantes';
 import { crearDescargaMasiva } from './recursos/descargas-masivas';
 import { TrabajoDescargaMasiva, type OpcionesTrabajo } from './trabajo';
 import type { Transporte } from './transporte';
-import type {
-    Comprobante,
-    ComprobanteADescargar,
-    ComprobanteOmitido,
-    DescargaMasiva,
-    EstadoDescargaMasiva,
-    Fuente,
-    Listado,
-    OpcionesLlamada,
-    Progreso,
-    Registro,
-    TipoArchivo,
+import {
+    ritmoDe,
+    type Comprobante,
+    type ComprobanteADescargar,
+    type ComprobanteOmitido,
+    type DescargaMasiva,
+    type EstadoDescargaMasiva,
+    type Fuente,
+    type Listado,
+    type OpcionesLlamada,
+    type Progreso,
+    type Registro,
+    type RitmoDescarga,
+    type TipoArchivo,
 } from './tipos';
 
 /** Lo más que acepta un trabajo de la API, con `comprobantes` o del periodo. */
 export const MAXIMO_COMPROBANTES_POR_TRABAJO = 10_000;
 
-export interface OpcionesLotes extends OpcionesLlamada {
+export interface OpcionesLotes extends OpcionesLlamada, RitmoDescarga {
     registro: Registro;
     /** AAAAMM, por ejemplo `"202610"`. */
     periodo: string;
@@ -45,8 +47,6 @@ export interface OpcionesLotes extends OpcionesLlamada {
     listado?: Listado;
     /** Por defecto XML, PDF y CDR. Cada archivo descargado consume 1 descarga del plan. */
     tiposArchivo?: TipoArchivo[];
-    /** Reintentos por archivo dentro de cada lote, de 0 a 8 (la API usa 3 si no se envía). */
-    reintentosMaximos?: number;
     /** De dónde sacar los archivos, como en `descargaMasiva`. */
     fuente?: Fuente;
     /** Comprobantes por lote, de 1 a 10 000. Por defecto 10 000. */
@@ -153,7 +153,8 @@ async function crearLote(
                 comprobantes,
                 senal: opciones.senal,
                 ...(opciones.tiposArchivo === undefined ? {} : { tiposArchivo: opciones.tiposArchivo }),
-                ...(opciones.reintentosMaximos === undefined ? {} : { reintentosMaximos: opciones.reintentosMaximos }),
+                // Cada lote, al mismo ritmo.
+                ...ritmoDe(opciones),
                 ...(opciones.fuente === undefined ? {} : { fuente: opciones.fuente }),
                 ...(claveIdempotencia === undefined ? {} : { claveIdempotencia }),
             });

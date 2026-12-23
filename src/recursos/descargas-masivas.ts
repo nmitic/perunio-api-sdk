@@ -12,10 +12,12 @@ import {
     type Listado,
     type OpcionesLlamada,
     type Registro,
+    type RitmoDescarga,
     type TipoArchivo,
+    ritmoDe,
 } from '../tipos';
 
-export interface OpcionesDescargaMasiva extends OpcionesLlamada {
+export interface OpcionesDescargaMasiva extends OpcionesLlamada, RitmoDescarga {
     registro: Registro;
     /** AAAAMM, por ejemplo `"202610"`. */
     periodo: string;
@@ -28,8 +30,6 @@ export interface OpcionesDescargaMasiva extends OpcionesLlamada {
     comprobantes?: ComprobanteADescargar[];
     /** Por defecto XML, PDF y CDR. Cada archivo descargado consume 1 descarga del plan. */
     tiposArchivo?: TipoArchivo[];
-    /** Reintentos por archivo ante fallas pasajeras de SUNAT, de 0 a 8 (la API usa 3 si no se envía). */
-    reintentosMaximos?: number;
     /**
      * De dónde sacar los archivos. Sin indicarla, de la Bóveda de la empresa los que tiene
      * guardados y de SUNAT el resto. Con `boveda`, los que no están fallan con `NO_EN_BOVEDA`.
@@ -60,7 +60,7 @@ export async function crearDescargaMasiva(
         ...(opciones.comprobantes
             ? { comprobantes: opciones.comprobantes.map(({ rucEmisor, codTipoCdp, serie, numero }) => ({ rucEmisor, codTipoCdp, serie, numero })) }
             : {}),
-        ...(opciones.reintentosMaximos === undefined ? {} : { reintentosMaximos: opciones.reintentosMaximos }),
+        ...ritmoDe(opciones),
         ...(opciones.fuente === undefined ? {} : { fuente: opciones.fuente }),
         ...(opciones.listado === undefined ? {} : { listado: opciones.listado }),
     };

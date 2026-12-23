@@ -49,6 +49,49 @@ export type ComprobanteFallido = Comprobante & {
     tiposFallidos: TipoArchivo[];
 };
 
+/**
+ * El ritmo de una descarga masiva, como los Ajustes de Perunio Desktop. Perunio pide a SUNAT a
+ * un ritmo compartido por todos sus clientes (2 solicitudes y 1 reintento por segundo en total,
+ * 10 s antes de cada reintento), porque SUNAT cuenta juntas todas las solicitudes: con estos
+ * ajustes un trabajo puede ir más despacio o esperar más, nunca más rápido. Lo que no se envía
+ * queda como en el ritmo compartido. El trabajo devuelve el ritmo con que corre.
+ */
+export interface RitmoDescarga {
+    /** Reintentos por archivo ante fallas pasajeras de SUNAT, un 429 incluido, de 0 a 20 (la API usa 3 si no se envía). */
+    reintentosMaximos?: number;
+    /** Segundos de espera antes de cada reintento, de 0 a 120 (la API espera 10). */
+    segundosAntesDeReintentar?: number;
+    /** Primeros intentos por segundo, como máximo, de 0.1 a 2, en décimas. */
+    solicitudesPorSegundo?: number;
+    /** Reintentos por segundo, como máximo, de 0.1 a 1, en décimas. */
+    reintentosPorSegundo?: number;
+    /**
+     * Cuántos archivos pueden esperar respuesta de SUNAT a la vez, de 1 a 100 (la API usa 100).
+     * Solo actúa cuando SUNAT responde lento; contra el 429 baja `solicitudesPorSegundo`.
+     */
+    maximoEnCurso?: number;
+    /** Cuántos reintentos pueden esperar respuesta a la vez, de 1 a `maximoEnCurso`. */
+    maximoReintentosEnCurso?: number;
+}
+
+const CAMPOS_RITMO = [
+    'reintentosMaximos',
+    'segundosAntesDeReintentar',
+    'solicitudesPorSegundo',
+    'reintentosPorSegundo',
+    'maximoEnCurso',
+    'maximoReintentosEnCurso',
+] as const satisfies ReadonlyArray<keyof RitmoDescarga>;
+
+/** Solo los ajustes de ritmo que se indicaron, para el cuerpo de la solicitud. */
+export function ritmoDe(opciones: RitmoDescarga): RitmoDescarga {
+    const ritmo: RitmoDescarga = {};
+    for (const campo of CAMPOS_RITMO) {
+        if (opciones[campo] !== undefined) ritmo[campo] = opciones[campo];
+    }
+    return ritmo;
+}
+
 /** Opciones que aceptan todas las llamadas. */
 export interface OpcionesLlamada {
     /** Cancela la llamada (y la espera entre consultas) cuando se aborta. */

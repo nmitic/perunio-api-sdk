@@ -62,6 +62,15 @@ describe('descargarEnLotes', () => {
         ]);
     });
 
+    it('cada lote lleva el ritmo indicado', async () => {
+        const ritmo = { reintentosMaximos: 20, segundosAntesDeReintentar: 20, solicitudesPorSegundo: 1, reintentosPorSegundo: 0.5, maximoEnCurso: 10, maximoReintentosEnCurso: 5 };
+        const api = apiDeLotes();
+        await api.cliente().descargarEnLotes({ registro: 'rce', periodo: '202610', comprobantes: comprobantes(3), tamanoLote: 2, ...ritmo });
+        const lotes = posts(api.llamadas);
+        expect(lotes).toHaveLength(2);
+        for (const lote of lotes) expect(lote.cuerpo).toMatchObject(ritmo);
+    });
+
     it('un periodo vacío no crea ningún trabajo', async () => {
         const api = apiDeLotes().en('GET /comprobantes', json({ datos: [] }));
         const resumen = await api.cliente().descargarEnLotes({ registro: 'rce', periodo: '202610' });

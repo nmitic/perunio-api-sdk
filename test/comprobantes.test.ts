@@ -100,6 +100,18 @@ describe('reintentarFallidos', () => {
         expect(creacion!.cuerpo).not.toHaveProperty('listado');
     });
 
+    it('crea cada descarga masiva con el ritmo indicado', async () => {
+        const ritmo = { reintentosMaximos: 20, segundosAntesDeReintentar: 20, solicitudesPorSegundo: 1, reintentosPorSegundo: 0.5, maximoEnCurso: 10, maximoReintentosEnCurso: 5 };
+        const api = apiFalsa()
+            .en('GET /comprobantes', lista(comprobante('1', { pdf: estado('fallido', 'SUNAT_NO_DISPONIBLE') })))
+            .en('GET /comprobantes', lista())
+            .en('POST /descargas-masivas', json({ ...trabajo({ modo: 'comprobantes', listado: null }), comprobantesOmitidos: [] }, 202))
+            .en(`GET /descargas-masivas/${ID}`, json(trabajo({ estado: 'completado', archivosDescargados: 1 })));
+        await api.cliente().reintentarFallidos({ registro: 'rce', periodo: '202610', rondas: 1, esperaEntreRondasMs: 0, ...ritmo });
+        const [creacion] = api.llamadas.filter((l) => l.metodo === 'POST');
+        expect(creacion!.cuerpo).toMatchObject(ritmo);
+    });
+
     it('no crea nada si no hay fallidos', async () => {
         const api = apiFalsa().en('GET /comprobantes', lista());
         const resumen = await api.cliente().reintentarFallidos({ registro: 'rce', periodo: '202610' });
@@ -136,6 +148,16 @@ describe('descargarArchivo', () => {
         });
         expect(archivo.fuente).toBe('boveda');
         expect(api.llamadas[0]!.url.search).toBe('?fuente=boveda');
+    });
+
+    it('pide la espera antes de cada reintento si se indica', async () => {
+        const api = apiFalsa().en('GET /comprobantes/rce/20100070970/01/F001/123/xml', new Response('<Invoice/>', {
+            headers: { 'Content-Type': 'application/xml' },
+        }));
+        await api.cliente().descargarArchivo({
+            registro: 'rce', rucEmisor: '20100070970', codTipoCdp: '01', serie: 'F001', numero: '123', tipoArchivo: 'xml', reintentos: 2, segundosAntesDeReintentar: 3,
+        });
+        expect(api.llamadas[0]!.url.search).toBe('?reintentos=2&segundosAntesDeReintentar=3');
     });
 
     it('sin cabecera de restantes, el plan es ilimitado', async () => {

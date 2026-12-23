@@ -7,9 +7,9 @@ import { obtenerComprobantesFallidos } from './recursos/comprobantes';
 import { crearDescargaMasiva } from './recursos/descargas-masivas';
 import type { OpcionesTrabajo, TrabajoDescargaMasiva } from './trabajo';
 import { esperar, type Transporte } from './transporte';
-import type { ComprobanteFallido, DescargaMasiva, Listado, OpcionesLlamada, Progreso, Registro, TipoArchivo } from './tipos';
+import { ritmoDe, type ComprobanteFallido, type DescargaMasiva, type Listado, type OpcionesLlamada, type Progreso, type Registro, type RitmoDescarga, type TipoArchivo } from './tipos';
 
-export interface OpcionesReintento extends OpcionesLlamada {
+export interface OpcionesReintento extends OpcionesLlamada, RitmoDescarga {
     registro: Registro;
     /** AAAAMM, por ejemplo `"202610"`. */
     periodo: string;
@@ -22,8 +22,6 @@ export interface OpcionesReintento extends OpcionesLlamada {
     rondas?: number;
     /** Espera entre vueltas, para que una falla pasajera de SUNAT se resuelva. Por defecto 60 s. */
     esperaEntreRondasMs?: number;
-    /** Reintentos por archivo dentro de cada descarga masiva, de 0 a 8. */
-    reintentosMaximos?: number;
     /** El avance de cada descarga masiva que se crea. */
     alProgresar?: (progreso: Progreso, trabajo: TrabajoDescargaMasiva) => void;
     /**
@@ -67,7 +65,8 @@ export async function reintentarFallidos(
                 ...periodo,
                 comprobantes,
                 tiposArchivo: tipos,
-                ...(opciones.reintentosMaximos === undefined ? {} : { reintentosMaximos: opciones.reintentosMaximos }),
+                // Cada descarga masiva, al ritmo indicado.
+                ...ritmoDe(opciones),
             });
             trabajos.push(trabajo);
             const dejar = opciones.alProgresar ? trabajo.alProgresar((p) => opciones.alProgresar!(p, trabajo)) : undefined;

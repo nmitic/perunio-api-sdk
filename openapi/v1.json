@@ -635,6 +635,23 @@
           "reintentosMaximos": {
             "type": "integer"
           },
+          "solicitudesPorSegundo": {
+            "type": "number",
+            "description": "Primeros intentos por segundo, como máximo, del trabajo. Puede ir más despacio: el ritmo de Perunio es compartido."
+          },
+          "reintentosPorSegundo": {
+            "type": "number",
+            "description": "Reintentos por segundo, como máximo, del trabajo."
+          },
+          "segundosAntesDeReintentar": {
+            "type": "integer"
+          },
+          "maximoEnCurso": {
+            "type": "integer"
+          },
+          "maximoReintentosEnCurso": {
+            "type": "integer"
+          },
           "totalComprobantes": {
             "type": "integer",
             "description": "Comprobantes del trabajo. 0 mientras se lista el periodo. Si falló con `DEMASIADOS_COMPROBANTES`, los del periodo."
@@ -738,6 +755,11 @@
           "listado",
           "tiposArchivo",
           "reintentosMaximos",
+          "solicitudesPorSegundo",
+          "reintentosPorSegundo",
+          "segundosAntesDeReintentar",
+          "maximoEnCurso",
+          "maximoReintentosEnCurso",
           "totalComprobantes",
           "comprobantesProcesados",
           "archivosDescargados",
@@ -844,9 +866,51 @@
           "reintentosMaximos": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 8,
+            "maximum": 20,
             "default": 3,
-            "description": "Reintentos por archivo ante fallas pasajeras de SUNAT (0 a 8), con espera creciente desde 1 s. Las fallas definitivas (no existe, datos inválidos) no se reintentan."
+            "description": "Reintentos por archivo ante fallas pasajeras de SUNAT (0 a 20), un 429 incluido. Antes de cada uno se espera `segundosAntesDeReintentar`. Las fallas definitivas (no existe, datos inválidos) no se reintentan."
+          },
+          "solicitudesPorSegundo": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 2,
+            "description": "Primeros intentos por segundo, como máximo, uno tras otro (0.1 a 2). Perunio pide a SUNAT a un ritmo compartido por todos sus clientes (2 solicitudes y 1 reintento por segundo en total), porque SUNAT cuenta juntas todas las solicitudes; un trabajo puede ir más despacio, nunca más rápido.",
+            "multipleOf": 0.1,
+            "x-when-omitted": "El trabajo va al ritmo compartido de Perunio.",
+            "example": 1
+          },
+          "reintentosPorSegundo": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1,
+            "description": "Reintentos por segundo, como máximo, aparte de los primeros intentos (0.1 a 1). Con el mismo ritmo compartido.",
+            "multipleOf": 0.1,
+            "x-when-omitted": "El trabajo va al ritmo compartido de Perunio.",
+            "example": 0.5
+          },
+          "segundosAntesDeReintentar": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120,
+            "description": "Segundos que un archivo que falló espera antes de cada reintento (0 a 120), también ante un 429.",
+            "x-when-omitted": "Perunio espera 10 s antes de cada reintento.",
+            "example": 20
+          },
+          "maximoEnCurso": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Cuántos archivos pueden estar esperando respuesta de SUNAT a la vez (1 a 100). Solo actúa cuando SUNAT responde lento, y entonces el trabajo va más despacio. No ayuda contra el 429: para eso baja `solicitudesPorSegundo`.",
+            "x-when-omitted": "Hasta 100 archivos a la vez.",
+            "example": 10
+          },
+          "maximoReintentosEnCurso": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Cuántos reintentos pueden estar esperando respuesta de SUNAT a la vez, dentro de `maximoEnCurso` (1 a ese valor). Solo actúa cuando SUNAT responde lento.",
+            "x-when-omitted": "Sin tope propio: los reintentos cuentan dentro de `maximoEnCurso`.",
+            "example": 5
           },
           "fuente": {
             "type": "string",
@@ -1252,10 +1316,26 @@
               "minimum": 0,
               "maximum": 3,
               "default": 0,
-              "description": "Reintentos ante una falla pasajera de SUNAT (0 a 3), con espera de 1 s, 2 s y 4 s."
+              "description": "Reintentos ante una falla pasajera de SUNAT (0 a 3). Antes de cada uno se espera `segundosAntesDeReintentar`, también ante un 429."
             },
             "required": false,
             "name": "reintentos",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 120,
+              "description": "Segundos de espera antes de cada reintento (0 a 120).",
+              "x-when-omitted": "Perunio espera 10 s antes de cada reintento.",
+              "example": 5
+            },
+            "required": false,
+            "name": "segundosAntesDeReintentar",
             "in": "query"
           },
           {

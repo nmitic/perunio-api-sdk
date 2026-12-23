@@ -173,6 +173,7 @@ export interface paths {
             parameters: {
                 query?: {
                     reintentos?: number | null;
+                    segundosAntesDeReintentar?: number | null;
                     fuente?: "boveda" | "sunat";
                 };
                 header?: never;
@@ -1066,6 +1067,13 @@ export interface components {
             listado: "propuesta" | "presentado" | null;
             tiposArchivo: ("xml" | "pdf" | "cdr")[];
             reintentosMaximos: number;
+            /** @description Primeros intentos por segundo, como máximo, del trabajo. Puede ir más despacio: el ritmo de Perunio es compartido. */
+            solicitudesPorSegundo: number;
+            /** @description Reintentos por segundo, como máximo, del trabajo. */
+            reintentosPorSegundo: number;
+            segundosAntesDeReintentar: number;
+            maximoEnCurso: number;
+            maximoReintentosEnCurso: number;
             /** @description Comprobantes del trabajo. 0 mientras se lista el periodo. Si falló con `DEMASIADOS_COMPROBANTES`, los del periodo. */
             totalComprobantes: number;
             comprobantesProcesados: number;
@@ -1149,10 +1157,35 @@ export interface components {
              */
             comprobantes?: components["schemas"]["ComprobanteADescargar"][];
             /**
-             * @description Reintentos por archivo ante fallas pasajeras de SUNAT (0 a 8), con espera creciente desde 1 s. Las fallas definitivas (no existe, datos inválidos) no se reintentan.
+             * @description Reintentos por archivo ante fallas pasajeras de SUNAT (0 a 20), un 429 incluido. Antes de cada uno se espera `segundosAntesDeReintentar`. Las fallas definitivas (no existe, datos inválidos) no se reintentan.
              * @default 3
              */
             reintentosMaximos: number;
+            /**
+             * @description Primeros intentos por segundo, como máximo, uno tras otro (0.1 a 2). Perunio pide a SUNAT a un ritmo compartido por todos sus clientes (2 solicitudes y 1 reintento por segundo en total), porque SUNAT cuenta juntas todas las solicitudes; un trabajo puede ir más despacio, nunca más rápido.
+             * @example 1
+             */
+            solicitudesPorSegundo?: number;
+            /**
+             * @description Reintentos por segundo, como máximo, aparte de los primeros intentos (0.1 a 1). Con el mismo ritmo compartido.
+             * @example 0.5
+             */
+            reintentosPorSegundo?: number;
+            /**
+             * @description Segundos que un archivo que falló espera antes de cada reintento (0 a 120), también ante un 429.
+             * @example 20
+             */
+            segundosAntesDeReintentar?: number;
+            /**
+             * @description Cuántos archivos pueden estar esperando respuesta de SUNAT a la vez (1 a 100). Solo actúa cuando SUNAT responde lento, y entonces el trabajo va más despacio. No ayuda contra el 429: para eso baja `solicitudesPorSegundo`.
+             * @example 10
+             */
+            maximoEnCurso?: number;
+            /**
+             * @description Cuántos reintentos pueden estar esperando respuesta de SUNAT a la vez, dentro de `maximoEnCurso` (1 a ese valor). Solo actúa cuando SUNAT responde lento.
+             * @example 5
+             */
+            maximoReintentosEnCurso?: number;
             /**
              * @description De dónde salen los archivos. Si se omite, de la Bóveda de la empresa cuando los tiene, y de SUNAT si no. `sunat`: siempre de SUNAT. `boveda`: solo de la Bóveda (`NO_EN_BOVEDA` si un archivo no está; `BOVEDA_NO_DISPONIBLE` si la empresa no tiene Bóveda).
              * @example sunat

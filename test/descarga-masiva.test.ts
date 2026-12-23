@@ -33,6 +33,21 @@ describe('descargaMasiva', () => {
         expect(descarga.comprobantesOmitidos).toHaveLength(1);
     });
 
+    it('envía el ritmo que se indica, y el trabajo dice con qué ritmo corre', async () => {
+        const ritmo = { reintentosMaximos: 20, segundosAntesDeReintentar: 20, solicitudesPorSegundo: 1, reintentosPorSegundo: 0.5, maximoEnCurso: 10, maximoReintentosEnCurso: 5 };
+        const api = apiFalsa().en('POST /descargas-masivas', json({ ...trabajo({ ...ritmo }), comprobantesOmitidos: [] }, 202));
+        const descarga = await api.cliente().descargaMasiva({ registro: 'rce', periodo: '202610', tiposArchivo: ['xml'], ...ritmo });
+        expect(api.llamadas[0]!.cuerpo).toEqual({ registro: 'rce', periodo: '202610', tiposArchivo: ['xml'], ...ritmo });
+        expect(descarga.estado).toMatchObject(ritmo);
+    });
+
+    it('sin ritmo no envía ninguno de sus campos', async () => {
+        const api = apiFalsa().en('POST /descargas-masivas', json({ ...trabajo(), comprobantesOmitidos: [] }, 202));
+        await api.cliente().descargaMasiva({ registro: 'rce', periodo: '202610', tiposArchivo: ['xml'], segundosAntesDeReintentar: 0 });
+        // 0 es un valor: se envía.
+        expect(api.llamadas[0]!.cuerpo).toEqual({ registro: 'rce', periodo: '202610', tiposArchivo: ['xml'], segundosAntesDeReintentar: 0 });
+    });
+
     it('envía la fuente solo si se indica', async () => {
         const api = apiFalsa().en('POST /descargas-masivas', json({ ...trabajo(), comprobantesOmitidos: [] }, 202));
         await api.cliente().descargaMasiva({ registro: 'rce', periodo: '202610', tiposArchivo: ['xml'], fuente: 'sunat' });

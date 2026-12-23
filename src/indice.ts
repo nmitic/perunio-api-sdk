@@ -22,5 +22,6 @@ export type {
     OpcionesLlamada,
     Progreso,
     Registro,
+    RitmoDescarga,
     TipoArchivo,
 } from './tipos';

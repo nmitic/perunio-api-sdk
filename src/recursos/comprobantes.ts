@@ -38,8 +38,10 @@ export interface OpcionesArchivo extends OpcionesLlamada {
     serie: string;
     numero: string;
     tipoArchivo: TipoArchivo;
-    /** Reintentos ante una falla pasajera de SUNAT, de 0 a 3. */
+    /** Reintentos ante una falla pasajera de SUNAT, un 429 incluido, de 0 a 3. */
     reintentos?: number;
+    /** Segundos de espera antes de cada reintento, de 0 a 120 (la API espera 10). */
+    segundosAntesDeReintentar?: number;
     /**
      * De dónde sacar el archivo. Sin indicarla, de la Bóveda de la empresa si lo tiene, y
      * de SUNAT si no. `boveda` falla con `NO_EN_BOVEDA` si no está guardado.
@@ -78,7 +80,7 @@ export async function descargarArchivo(transporte: Transporte, opciones: Opcione
     const partes = [opciones.registro, opciones.rucEmisor, opciones.codTipoCdp, opciones.serie, opciones.numero, opciones.tipoArchivo];
     const respuesta = await transporte.solicitar({
         ruta: `/comprobantes/${partes.map(encodeURIComponent).join('/')}`,
-        consulta: { reintentos: opciones.reintentos, fuente: opciones.fuente },
+        consulta: { reintentos: opciones.reintentos, segundosAntesDeReintentar: opciones.segundosAntesDeReintentar, fuente: opciones.fuente },
         senal: opciones.senal,
     });
     const restantes = respuesta.headers.get('x-perunio-descargas-restantes');
