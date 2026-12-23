@@ -1,6 +1,6 @@
 {
   "name": "@perunio.dev/sdk",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Cliente TypeScript de la API Perunio: descarga XML, PDF y CDR de comprobantes SUNAT desde Node.js, Bun, Deno o el edge.",
   "license": "MIT",
   "author": "Perunio",

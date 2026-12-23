@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.5.0
 
 - El ritmo de una descarga masiva, como los Ajustes de Perunio Desktop, en `descargaMasiva`, `descargarEnLotes` y `reintentarFallidos`: `segundosAntesDeReintentar` (0 a 120), `solicitudesPorSegundo` (0.1 a 2), `reintentosPorSegundo` (0.1 a 1), `maximoEnCurso` (1 a 100) y `maximoReintentosEnCurso`. Solo pueden hacer un trabajo más lento que el ritmo compartido de Perunio, nunca más rápido. Tipo `RitmoDescarga`.
 - `reintentosMaximos` acepta hasta 20 (antes 8). Antes de cada reintento la API espera siempre lo mismo (10 s por defecto), también ante un 429; ya no espera cada vez más.
