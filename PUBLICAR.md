@@ -22,14 +22,14 @@ Para quien mantiene el SDK. El paquete es `@perunio.dev/sdk` en npm.
 Igual que perunio-desktop: un comando, sin etiquetar a mano.
 
 1. Si cambió la API: `npm run sincronizar:openapi` (copia la especificación desde `../perunio-backend`) y ajusta el código.
-2. Anota los cambios en `CHANGELOG.md` y haz commit (`npm version` pide el árbol limpio).
+2. Ten todo en commit: `npm version` pide el árbol limpio. Los cambios se anotan en `CHANGELOG.md` bajo `## Sin publicar` a medida que se hacen; no hay que renombrar nada al publicar.
 3. Publica:
    ```bash
    npm run release         # 0.3.0 → 0.3.1
    npm run release:minor   # 0.3.0 → 0.4.0
    npm run release:major   # 0.3.0 → 1.0.0
    ```
-   Sube la versión en `package.json`, crea el commit y la etiqueta `vX.Y.Z` y hace push (`postversion`). La etiqueta dispara `.github/workflows/publicar.yml`, que comprueba que la etiqueta coincide con `package.json`, que la API de producción ya tiene todo lo que usa esta versión (`npm run comprobar:produccion`), verifica y la deja en espera en npm (`npm stage publish`). Una versión previa como `0.4.0-beta.1` sale con la etiqueta `next` de npm, no `latest`.
+   Sube la versión en `package.json`, cambia `## Sin publicar` por `## X.Y.Z` en `CHANGELOG.md` (script `version`, `scripts/fechar-cambios.mjs`; si no hay esa sección, avisa y sigue), crea el commit y la etiqueta `vX.Y.Z` y hace push (`postversion`). La etiqueta dispara `.github/workflows/publicar.yml`, que comprueba que la etiqueta coincide con `package.json`, que la API de producción ya tiene todo lo que usa esta versión (`npm run comprobar:produccion`), verifica y la deja en espera en npm (`npm stage publish`). Una versión previa como `0.4.0-beta.1` sale con la etiqueta `next` de npm, no `latest`.
 
 4. **Apruébala.** Cuando el job termina en verde, la versión está en espera: npmjs.com → `@perunio.dev/sdk` → Staged Packages → Approve, con tu 2FA (o `npm stage approve <id>`). Solo entonces sale.
 

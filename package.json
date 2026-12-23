@@ -71,6 +71,7 @@
     "release": "npm version patch -m \"%s\"",
     "release:minor": "npm version minor -m \"%s\"",
     "release:major": "npm version major -m \"%s\"",
+    "version": "node scripts/fechar-cambios.mjs",
     "postversion": "git push --follow-tags"
   },
   "devDependencies": {
