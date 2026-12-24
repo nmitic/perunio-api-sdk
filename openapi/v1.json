@@ -873,8 +873,8 @@
           "solicitudesPorSegundo": {
             "type": "number",
             "minimum": 0.1,
-            "maximum": 2,
-            "description": "Primeros intentos por segundo, como máximo, uno tras otro (0.1 a 2). Perunio pide a SUNAT a un ritmo compartido por todos sus clientes (2 solicitudes y 1 reintento por segundo en total), porque SUNAT cuenta juntas todas las solicitudes; un trabajo puede ir más despacio, nunca más rápido.",
+            "maximum": 4,
+            "description": "Primeros intentos por segundo, como máximo, uno tras otro (0.1 a 4). Perunio pide a SUNAT a un ritmo compartido por todos sus clientes (4 solicitudes y 1 reintento por segundo en total), porque SUNAT cuenta juntas todas las solicitudes; un trabajo puede ir más despacio, nunca más rápido.",
             "multipleOf": 0.1,
             "x-when-omitted": "El trabajo va al ritmo compartido de Perunio.",
             "example": 1

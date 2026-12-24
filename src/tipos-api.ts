@@ -1162,7 +1162,7 @@ export interface components {
              */
             reintentosMaximos: number;
             /**
-             * @description Primeros intentos por segundo, como máximo, uno tras otro (0.1 a 2). Perunio pide a SUNAT a un ritmo compartido por todos sus clientes (2 solicitudes y 1 reintento por segundo en total), porque SUNAT cuenta juntas todas las solicitudes; un trabajo puede ir más despacio, nunca más rápido.
+             * @description Primeros intentos por segundo, como máximo, uno tras otro (0.1 a 4). Perunio pide a SUNAT a un ritmo compartido por todos sus clientes (4 solicitudes y 1 reintento por segundo en total), porque SUNAT cuenta juntas todas las solicitudes; un trabajo puede ir más despacio, nunca más rápido.
              * @example 1
              */
             solicitudesPorSegundo?: number;

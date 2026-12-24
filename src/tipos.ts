@@ -51,7 +51,7 @@ export type ComprobanteFallido = Comprobante & {
 
 /**
  * El ritmo de una descarga masiva, como los Ajustes de Perunio Desktop. Perunio pide a SUNAT a
- * un ritmo compartido por todos sus clientes (2 solicitudes y 1 reintento por segundo en total,
+ * un ritmo compartido por todos sus clientes (4 solicitudes y 1 reintento por segundo en total,
  * 10 s antes de cada reintento), porque SUNAT cuenta juntas todas las solicitudes: con estos
  * ajustes un trabajo puede ir más despacio o esperar más, nunca más rápido. Lo que no se envía
  * queda como en el ritmo compartido. El trabajo devuelve el ritmo con que corre.
@@ -61,7 +61,7 @@ export interface RitmoDescarga {
     reintentosMaximos?: number;
     /** Segundos de espera antes de cada reintento, de 0 a 120 (la API espera 10). */
     segundosAntesDeReintentar?: number;
-    /** Primeros intentos por segundo, como máximo, de 0.1 a 2, en décimas. */
+    /** Primeros intentos por segundo, como máximo, de 0.1 a 4, en décimas. */
     solicitudesPorSegundo?: number;
     /** Reintentos por segundo, como máximo, de 0.1 a 1, en décimas. */
     reintentosPorSegundo?: number;

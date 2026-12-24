@@ -99,7 +99,7 @@ const trabajo = await perunio.descargaMasiva({
   periodo: '202610',
   reintentosMaximos: 10,         // reintentos por archivo, de 0 a 20 (3 si no se indica)
   segundosAntesDeReintentar: 30, // espera antes de cada reintento, de 0 a 120 (10)
-  solicitudesPorSegundo: 1,      // primeros intentos por segundo, de 0.1 a 2
+  solicitudesPorSegundo: 1,      // primeros intentos por segundo, de 0.1 a 4
 });
 console.log(trabajo.estado?.solicitudesPorSegundo); // 1
 ```
@@ -108,12 +108,12 @@ console.log(trabajo.estado?.solicitudesPorSegundo); // 1
 |---|---|---|
 | `reintentosMaximos` | 0 a 20 | 3 |
 | `segundosAntesDeReintentar` | 0 a 120 | 10 |
-| `solicitudesPorSegundo` | 0.1 a 2, en décimas | el ritmo de Perunio |
+| `solicitudesPorSegundo` | 0.1 a 4, en décimas | el ritmo de Perunio |
 | `reintentosPorSegundo` | 0.1 a 1, en décimas | el ritmo de Perunio |
 | `maximoEnCurso` | 1 a 100 | 100 |
 | `maximoReintentosEnCurso` | 1 a `maximoEnCurso` | sin tope propio |
 
-SUNAT cuenta juntas todas las solicitudes que recibe, así que Perunio le pide a un ritmo compartido por todos sus clientes: 2 solicitudes y 1 reintento por segundo en total, con 10 s antes de cada reintento. Con estos ajustes un trabajo puede ir más despacio o esperar más, nunca más rápido. Son un máximo: con otros trabajos en curso puede ir más lento. Se fijan al crear el trabajo y el trabajo los devuelve con su valor. `descargarArchivo` acepta `segundosAntesDeReintentar` junto a `reintentos`.
+SUNAT cuenta juntas todas las solicitudes que recibe, así que Perunio le pide a un ritmo compartido por todos sus clientes: 4 solicitudes y 1 reintento por segundo en total, con 10 s antes de cada reintento. Con estos ajustes un trabajo puede ir más despacio o esperar más, nunca más rápido. Son un máximo: con otros trabajos en curso puede ir más lento. Se fijan al crear el trabajo y el trabajo los devuelve con su valor. `descargarArchivo` acepta `segundosAntesDeReintentar` junto a `reintentos`.
 
 ## Progreso y cancelación
 
